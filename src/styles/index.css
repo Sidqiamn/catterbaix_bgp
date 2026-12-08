@@ -1,0 +1,165 @@
+@import "tailwindcss";
+
+/* =====================================================================
+   TERBAIX · gaya dasar
+   Warna label navy, permukaan putih, aksen emas; merah hanya di logo.
+   Poppins (huruf logo) untuk judul, Plus Jakarta Sans untuk teks.
+   ===================================================================== */
+
+@font-face { font-family: 'Poppins'; font-weight: 600; font-display: swap; src: url('../assets/fonts/poppins-600.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 700; font-display: swap; src: url('../assets/fonts/poppins-700.woff2') format('woff2'); }
+@font-face { font-family: 'Poppins'; font-weight: 800; font-display: swap; src: url('../assets/fonts/poppins-800.woff2') format('woff2'); }
+@font-face { font-family: 'Plus Jakarta Sans'; font-weight: 200 800; font-display: swap; src: url('../assets/fonts/jakarta.woff2') format('woff2'); }
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Poppins', 'Plus Jakarta Sans', system-ui, sans-serif;
+
+  /* merek */
+  --color-navy: #13185c;
+  --color-navy-2: #1f2690;
+  --color-night: #0e1356;
+  --color-deeper: #05071f;
+  --color-royal: #2b44dc;
+  --color-royal-2: #3d58f3;
+  --color-gold: #e9b949;
+  --color-gold-2: #f8dc87;
+  --color-brand-red: #e3161d;
+  --color-frost: #e6ecff;          /* teks terang di atas navy */
+
+  /* permukaan & teks */
+  --color-mist: #f5f6fa;           /* latar kalkulator */
+  --color-field: #f5f7fd;          /* latar input */
+  --color-line: #dce3f3;
+  --color-line-soft: #e8ebf4;
+  --color-ink: #0f1442;
+  --color-muted: #575f88;
+  --color-hero-muted: #4f5781;
+  --color-hero-soft: #6a7294;
+  --color-accent: #2b44dc;
+  --color-err: #c62828;
+  --color-chip: #eef1fb;
+  --color-ctl-line: #dbe0ee;
+
+  /* titik henti layar (lebar minimum) */
+  --breakpoint-*: initial;
+  --breakpoint-xs: 32.5rem;   /* 520px */
+  --breakpoint-sm: 37.5rem;   /* 600px */
+  --breakpoint-md: 53.75rem;  /* 860px: kalkulator & bagian keunggulan berubah ke tata letak desktop */
+  --breakpoint-lg: 60rem;     /* 960px: hero dua kolom */
+  --breakpoint-xl: 67.5rem;   /* 1080px: menu navigasi lengkap */
+
+  --ease-soft: cubic-bezier(.2, .8, .2, 1);
+  --ease-rise: cubic-bezier(.2, .7, .2, 1);
+
+  --animate-rise: rise .9s var(--ease-rise) both;
+  --animate-flash: flash 1.1s ease;
+  --animate-dlg-in: dlg-in .34s var(--ease-soft);
+  --animate-dlg-out: dlg-out .18s ease forwards;
+  --animate-sheet-in: sheet-in .38s var(--ease-soft);
+  --animate-sheet-out: sheet-out .2s ease forwards;
+  --animate-fade-in: fade-in .3s ease;
+  --animate-fade-out: fade-out .18s ease forwards;
+
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+  @keyframes flash {
+    0%, 100% { box-shadow: 0 0 0 0 transparent; }
+    25% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-gold) 55%, transparent); border-color: var(--color-gold); }
+  }
+  @keyframes dlg-in { from { opacity: 0; transform: translateY(18px) scale(.98); } }
+  @keyframes dlg-out { to { opacity: 0; transform: translateY(12px) scale(.98); } }
+  @keyframes sheet-in { from { transform: translateY(100%); } }
+  @keyframes sheet-out { to { transform: translateY(100%); } }
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes fade-out { to { opacity: 0; } }
+}
+
+@layer base {
+  /* desain khusus tema terang: kunci agar tetap putih walau browser/penampil memakai mode gelap */
+  :root, :root[data-theme] { color-scheme: light !important; }
+  html { scroll-padding-top: 88px; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: #fff;
+    color: var(--color-ink);
+    font: 16px/1.55 var(--font-sans);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+  * { min-width: 0; }
+  h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -.02em; text-wrap: balance; line-height: 1.1; }
+  button:not(:disabled), [role='button']:not(:disabled), summary, select { cursor: pointer; }
+  :focus-visible { outline: 3px solid #3a55e0; outline-offset: 2px; }
+}
+
+/* ---------- utilitas khusus ---------- */
+@utility px-page { padding-inline: max(5vw, 16px); }
+
+@utility bg-hero {
+  background:
+    radial-gradient(58% 70% at 76% 44%, #e6ecfd, transparent 64%),
+    radial-gradient(48% 60% at 6% 0%, #f2f5fe, transparent 62%),
+    #fff;
+}
+@utility bg-story { background: radial-gradient(60% 55% at 28% 50%, #edf1fd, transparent 72%), #fff; }
+@utility bg-rays {
+  background: repeating-linear-gradient(112deg, transparent 0 70px, rgba(19, 24, 92, .028) 70px 74px, transparent 74px 150px);
+  -webkit-mask-image: radial-gradient(55% 55% at 55% 45%, #000, transparent 72%);
+  mask-image: radial-gradient(55% 55% at 55% 45%, #000, transparent 72%);
+}
+@utility bg-glow { background: radial-gradient(closest-side, rgba(105, 135, 235, .2), rgba(105, 135, 235, .07) 48%, transparent 100%); }
+@utility bg-glow-warm { background: radial-gradient(closest-side, rgba(233, 185, 73, .24), rgba(233, 185, 73, .08) 42%, transparent 100%); }
+@utility bg-summary {
+  background:
+    radial-gradient(90% 50% at 50% 0%, rgba(70, 100, 255, .35), transparent 70%),
+    linear-gradient(170deg, #18207a 0%, #0e1356 52%, #0a0d3d 100%);
+}
+@utility bg-guide {
+  background:
+    radial-gradient(55% 120% at 92% 0%, rgba(64, 98, 255, .32), transparent 70%),
+    linear-gradient(160deg, #0e1356, #141a6b 60%, #0b0f45);
+}
+@utility bg-cta {
+  background:
+    radial-gradient(50% 120% at 85% 50%, rgba(64, 98, 255, .4), transparent 70%),
+    linear-gradient(120deg, #0e1356, #141a6b 60%, #0b0f45);
+}
+@utility text-outline { color: transparent; -webkit-text-stroke: 1.2px rgba(19, 24, 92, .075); }
+
+/* ---------- slider pengenceran ---------- */
+@layer components {
+  .range-tbx {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 48px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .range-tbx::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--color-accent) var(--p, 0%), var(--color-line) var(--p, 0%));
+  }
+  .range-tbx::-moz-range-track {
+    height: 6px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--color-accent) var(--p, 0%), var(--color-line) var(--p, 0%));
+  }
+  .range-tbx::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 24px;
+    height: 24px;
+    margin-top: -9px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid var(--color-accent);
+    box-shadow: 0 2px 6px rgba(10, 20, 80, .25);
+  }
+  .range-tbx::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid var(--color-accent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
