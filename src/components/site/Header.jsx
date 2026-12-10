@@ -10,6 +10,7 @@ export const NAV_LINKS = [
   ['kalkulator', 'Kalkulator'],
   ['data-teknis', 'Data teknis'],
   ['panduan', 'Panduan'],
+  ['lokasi', 'Lokasi'],
   ['faq', 'FAQ']
 ];
 
@@ -19,7 +20,7 @@ export default function Header() {
   const [active, setActive] = useState('');
   const burgerRef = useRef(null);
 
-  /* latar putih muncul setelah halaman digulir */
+  /* bayangan muncul setelah halaman digulir */
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 24);
     on();
@@ -57,8 +58,10 @@ export default function Header() {
   return (
     <header
       className={cx(
-        'fixed inset-x-0 top-0 z-60 text-navy transition-[background-color,box-shadow] duration-350 ease-out',
-        solid && 'bg-white/90 shadow-[0_1px_0_#e8ebf4,0_12px_30px_-24px_rgba(10,14,60,.4)] backdrop-blur-[14px] backdrop-saturate-[1.3]'
+        'bg-header fixed inset-x-0 top-0 z-60 text-white transition-shadow duration-350 ease-out',
+        solid
+          ? 'shadow-[inset_0_-1px_0_rgba(233,185,73,.3),0_14px_30px_-18px_rgba(5,7,31,.6)]'
+          : 'shadow-[inset_0_-1px_0_rgba(233,185,73,.3)]'
       )}
     >
       <div className="mx-auto flex h-[72px] max-w-[calc(1240px_+_2*max(5vw,16px))] items-center gap-[18px] px-page">
@@ -69,13 +72,13 @@ export default function Header() {
               key={id}
               href={`#${id}`}
               aria-current={active === id ? 'true' : undefined}
-              className="rounded-full px-3.5 py-2.5 text-[15px] font-semibold text-[#3f4774] no-underline transition-colors duration-200 hover:bg-[#eef1fa] hover:text-navy aria-[current]:bg-[#eef1fa] aria-[current]:text-navy"
+              className="rounded-full px-3.5 py-2.5 text-[15px] font-semibold text-white/78 no-underline transition-colors duration-200 hover:bg-white/10 hover:text-white aria-[current]:bg-white/14 aria-[current]:text-white"
             >
               {t}
             </a>
           ))}
         </nav>
-        <Button href="#kalkulator" variant="main" size="nav" className="max-xl:ml-auto max-xs:hidden">
+        <Button href="#kalkulator" variant="gold" size="nav" className="max-xl:ml-auto max-xs:hidden">
           Mulai hitung
         </Button>
         <button
@@ -85,7 +88,7 @@ export default function Header() {
           aria-controls="mnav"
           aria-label={open ? 'Tutup menu' : 'Buka menu'}
           onClick={() => setOpen((o) => !o)}
-          className="inline-flex size-11 items-center justify-center rounded-xl border border-ctl-line bg-transparent text-navy xl:hidden max-xs:ml-auto"
+          className="inline-flex size-11 items-center justify-center rounded-xl border border-white/25 bg-white/5 text-white transition-colors duration-200 hover:bg-white/12 xl:hidden max-xs:ml-auto"
         >
           <Icon name={open ? 'x' : 'menu'} />
         </button>
@@ -94,7 +97,7 @@ export default function Header() {
         id="mnav"
         aria-label="Menu"
         hidden={!open}
-        className="mx-3 mb-3 grid gap-0.5 rounded-[18px] border border-[#e3e7f2] bg-white p-2 shadow-[0_18px_40px_-22px_rgba(10,14,60,.4)] [&[hidden]]:hidden"
+        className="mx-3 mb-3 grid gap-0.5 rounded-[18px] border border-[#e3e7f2] bg-white p-2 text-navy shadow-[0_18px_40px_-22px_rgba(10,14,60,.4)] [&[hidden]]:hidden"
       >
         {NAV_LINKS.map(([id, t]) => (
           <a key={id} href={`#${id}`} onClick={() => setOpen(false)} className="rounded-xl px-4 py-3.5 font-semibold no-underline hover:bg-[#eef1fa]">

@@ -3,7 +3,8 @@
    Teoritis per lapis = luas ÷ daya sebar
    Praktis per lapis  = teoritis + (loss factor × teoritis)
    Total              = praktis × jumlah lapis
-   Kemasan dihitung dari angka tertinggi (daya sebar 11 m²/kg).
+   Kemasan dihitung dari angka tertinggi (daya sebar 11 m²/kg) dan
+   selalu dibulatkan ke atas dalam pail 25 kg.
    ===================================================================== */
 import { CONFIG } from '../config.js';
 import { clamp, clone, dateStr, f0, f1, fs } from './format.js';
@@ -33,11 +34,42 @@ export const AREA = {
   }
 };
 
+/**
+ * Bagian yang tidak dicat (pengurangan luas) beserta ukuran umum sebagai isian awal (meter).
+ * `pos` menentukan letak gambar di dinding: bawah (pintu), tengah (jendela), atas (roster/ventilasi).
+ */
+export const CUT_TYPES = {
+  // ukuran bawaan (m): pintu 2,1 × 0,9, pintu ganda 2,1 × 1,8, jendela 0,8 × 1,2, roster 0,2 × 0,2 (tinggi × lebar)
+  jendela: { t: 'Jendela', w: 1.2, h: 0.8, pos: 'mid' },
+  pintu: { t: 'Pintu', w: 0.9, h: 2.1, pos: 'floor' },
+  pintuGanda: { t: 'Pintu ganda', w: 1.8, h: 2.1, pos: 'floor' },
+  ventilasi: { t: 'Roster', w: 0.2, h: 0.2, pos: 'top' },
+  lainnya: { t: 'Lainnya', w: 1, h: 1, pos: 'mid' }
+};
+export const CUT_MAX = 20;
+
+let cutSeq = 0;
+export const newCut = (k, n = 1) => ({
+  id: `c${Date.now().toString(36)}${(cutSeq++).toString(36)}`,
+  k,
+  n,
+  w: CUT_TYPES[k].w,
+  h: CUT_TYPES[k].h,
+  name: ''
+});
+/** isi awal saat "Hitung detail pengurangan" pertama kali dinyalakan */
+export const defaultCuts = () => [newCut('jendela'), newCut('pintu')];
+
 /** Isian awal formulir */
 export const DEF = {
-  luas: 120, src: '', bidang: 'vertikal', metode: 'roll', lapis: 2, encer: 0, nama: '', format: 'pdf',
-  pick: 'best', shape: '', shapes: { rect: { p: 0, l: 0 }, circle: { d: 0 }, square: { s: 0 } }
+  nama: '', hp: '',
+  luas: 0, src: '', kotor: 0, potong: 0,
+  bidang: 'vertikal', metode: 'roll', lapis: 2, encer: 0, format: 'pdf',
+  shape: '', shapes: { rect: { p: 0, l: 0 }, circle: { d: 0 }, square: { s: 0 } },
+  cutOn: false, cuts: []
 };
+
+const posNum = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0);
 
 /** Gabungkan data tersimpan dengan isian awal, buang nilai yang tidak sah */
 export function merge(base, src) {
@@ -52,18 +84,33 @@ export function merge(base, src) {
           if (Number.isFinite(v) && v > 0) out.shapes[sk][f] = v;
         }
       }
+    } else if (k === 'cuts') {
+      out.cuts = (Array.isArray(src.cuts) ? src.cuts : [])
+        .filter((c) => c && typeof c === 'object' && CUT_TYPES[c.k])
+        .slice(0, CUT_MAX)
+        .map((c, i) => ({
+          id: typeof c.id === 'string' && c.id ? c.id.slice(0, 24) : `c${i}`,
+          k: c.k,
+          n: clamp(Math.round(Number(c.n)) || 1, 1, 99),
+          w: posNum(c.w),
+          h: posNum(c.h),
+          name: String(c.name || '').slice(0, 40)
+        }));
     } else if (typeof base[k] === typeof src[k]) out[k] = src[k];
   }
   if (!CONFIG.loss.bidang[out.bidang]) out.bidang = DEF.bidang;
   if (!CONFIG.loss.metode[out.metode]) out.metode = DEF.metode;
   if (!AREA[out.shape]) out.shape = '';
-  if (!['best', 'pail', 'galon'].includes(out.pick)) out.pick = 'best';
   if (!['pdf', 'png', 'txt'].includes(out.format)) out.format = DEF.format;
-  out.lapis = clamp(Math.round(out.lapis) || 2, 1, 3);
+  out.lapis = clamp(Math.round(out.lapis) || 2, 1, CONFIG.lapisMaks);
   out.encer = clamp(Math.round(out.encer) || 0, 0, CONFIG.pengenceranMaks);
   if (!(Number.isFinite(out.luas) && out.luas >= 0)) out.luas = DEF.luas;
-  out.src = String(out.src || '').slice(0, 80);
+  out.src = String(out.src || '').slice(0, 160);
   out.nama = String(out.nama || '').slice(0, 60);
+  out.hp = String(out.hp || '').slice(0, 20);
+  out.kotor = posNum(out.kotor);
+  out.potong = posNum(out.potong);
+  if (!(out.kotor > out.potong)) out.kotor = out.potong = 0;
   return out;
 }
 
@@ -75,37 +122,37 @@ export function areaOf(st, k = st.shape) {
   return s.f.every(([f]) => v[f] > 0) ? s.a(v) : null;
 }
 
-/** Kombinasi kemasan dengan sisa cat paling sedikit, lalu jumlah ember paling sedikit */
-export function bestPacks(need) {
-  const [big, small] = CONFIG.kemasan;
-  if (!(need > 0)) return { n25: 0, n5: 0, kg: 0 };
-  let best = null;
-  for (let a = 0; a <= Math.ceil(need / big); a++) {
-    const b = Math.max(0, Math.ceil((need - a * big) / small - 1e-9));
-    const kg = a * big + b * small, n = a + b;
-    if (!best || kg < best.kg - 1e-9 || (Math.abs(kg - best.kg) < 1e-9 && n < best.n)) best = { n25: a, n5: b, kg, n };
+/* ---------- pengurangan luas (jendela, pintu, dll.) ---------- */
+export const cutName = (c) => (c.k === 'lainnya' && c.name.trim() ? c.name.trim() : CUT_TYPES[c.k].t);
+/** luas satu baris pengurangan (jumlah × lebar × tinggi), 0 bila ukurannya belum lengkap */
+export const cutArea = (c) => (c.n >= 1 && c.w > 0 && c.h > 0 ? c.n * c.w * c.h : 0);
+export const cutsTotal = (st) => (st.cutOn ? st.cuts.reduce((a, c) => a + cutArea(c), 0) : 0);
+
+/** "2 jendela, 1 pintu" (bagian dengan nama sama dijumlahkan) */
+export function cutWords(cuts, max = 4) {
+  const m = new Map();
+  for (const c of cuts) {
+    if (!cutArea(c)) continue;
+    const key = cutName(c).toLowerCase();
+    m.set(key, (m.get(key) || 0) + c.n);
   }
-  return { n25: best.n25, n5: best.n5, kg: best.kg };
+  const parts = [...m].map(([k, n]) => `${n} ${k}`);
+  return parts.length > max ? `${parts.slice(0, max).join(', ')}, +${parts.length - max} bagian lain` : parts.join(', ');
 }
 
-/**
- * Pilihan kemasan: rekomendasi (sisa paling sedikit), lalu hanya pail atau hanya galon
- * bila sisanya masih wajar (maks. 30% kebutuhan atau 5 kg) dan tidak lebih dari 20 kemasan.
- */
-export function packOptions(need) {
-  if (!(need > 0)) return [];
-  const [big, small] = CONFIG.kemasan;
-  const mk = (key, n25, n5) => ({ key, n25, n5, kg: n25 * big + n5 * small, sisa: n25 * big + n5 * small - need });
-  const b = bestPacks(need);
-  const list = [mk('best', b.n25, b.n5)];
-  const pail = mk('pail', Math.ceil(need / big - 1e-9), 0);
-  const galon = mk('galon', 0, Math.ceil(need / small - 1e-9));
-  const limit = Math.max(5, need * 0.3);
-  for (const o of [pail, galon]) {
-    const dup = list.some((x) => x.n25 === o.n25 && x.n5 === o.n5);
-    if (!dup && o.sisa <= limit + 1e-9 && o.n25 + o.n5 <= 20) list.push(o);
-  }
-  return list;
+/** Ringkasan popup: luas bidang, total pengurangan dan luas bersih yang dicat */
+export function areaInfo(st) {
+  const gross = areaOf(st);
+  const cut = cutsTotal(st);
+  const net = gross == null ? null : gross - cut;
+  return { gross, cut, net, over: gross != null && cut > 0 && net <= 0, ok: gross != null && net > 0 };
+}
+
+/** Kemasan: selalu pail 25 kg, dibulatkan ke atas */
+export function packOf(need) {
+  const [pail] = CONFIG.kemasan;
+  const n25 = need > 0 ? Math.ceil(need / pail - 1e-9) : 0;
+  return { n25, kg: n25 * pail, sisa: n25 * pail - need };
 }
 
 /** Hitung seluruh kebutuhan dari isian formulir */
@@ -119,56 +166,93 @@ export function compute(s) {
   const theoLo = area / dsHi, theoHi = area / dsLo;               // kg per lapis
   const pracLo = theoLo * (1 + lf), pracHi = theoHi * (1 + lf);   // kg per lapis
   const totLo = pracLo * s.lapis, totHi = pracHi * s.lapis;
-  const opts = packOptions(totHi);
-  const sel = opts.find((o) => o.key === s.pick) || opts[0] || { key: 'best', n25: 0, n5: 0, kg: 0, sisa: 0 };
-  return { area, d, lf, lfM, lfB, dsLo, dsHi, theoLo, theoHi, pracLo, pracHi, totLo, totHi, opts, sel, n25: sel.n25, n5: sel.n5, kg: sel.kg, sisa: sel.sisa };
+  const pk = packOf(totHi);
+  return { area, d, lf, lfM, lfB, dsLo, dsHi, theoLo, theoHi, pracLo, pracHi, totLo, totHi, n25: pk.n25, kg: pk.kg, sisa: pk.sisa };
 }
 
 /* ---------- teks ---------- */
-const [PAIL, GALON] = CONFIG.namaKemasan;
-const [KG_PAIL, KG_GALON] = CONFIG.kemasan;
+const [PAIL] = CONFIG.namaKemasan;
+const [KG_PAIL] = CONFIG.kemasan;
 
-/** "1 pail 25 kg + 3 galon 5 kg" */
-export const packWords = (r) =>
-  [r.n25 ? `${r.n25} ${PAIL} ${KG_PAIL} kg` : '', r.n5 ? `${r.n5} ${GALON} ${KG_GALON} kg` : ''].filter(Boolean).join(' + ') || '–';
-
-export const altText = (r) => r.opts.filter((o) => o !== r.sel).map((o) => `${packWords(o)} (${f0(o.kg)} kg)`).join(' atau ');
+/** "2 pail 25 kg" */
+export const packWords = (r) => (r.n25 ? `${r.n25} ${PAIL} ${KG_PAIL} kg` : '–');
 
 export const lossText = (st, r) =>
   `${Math.round(r.lf * 100)}% (${CONFIG.loss.metode[st.metode][0].toLowerCase()} + ${st.bidang === 'vertikal' ? 'dinding' : st.bidang})`;
+
+/** isian yang memengaruhi hasil hitung (nama & nomor HP tidak) */
+export const calcKey = (s) => JSON.stringify([s.luas, s.bidang, s.metode, s.lapis, s.encer]);
+
+/** "12 m² − 4 m² = 8 m²" bila luas berasal dari popup dengan pengurangan */
+export const hasCut = (st) => st.kotor > 0 && st.potong > 0;
 
 /**
  * Langkah "Lihat cara menghitung". Setiap langkah berupa daftar potongan:
  * string biasa, atau { b: '...' } untuk teks tebal.
  */
 export function howSteps(r, s) {
-  const L = [['Luas dicat = ', { b: `${fs(r.area)} m²` }]];
+  const L = [
+    hasCut(s)
+      ? [`Luas dicat = luas bidang ${fs(s.kotor)} m² − bagian tidak dicat ${fs(s.potong)} m² = `, { b: `${fs(r.area)} m²` }]
+      : ['Luas dicat = ', { b: `${fs(r.area)} m²` }]
+  ];
   if (r.d > 0) L.push([`Daya sebar dengan pengenceran ${s.encer}% = ${f1(r.dsLo)} – ${f1(r.dsHi)} m²/kg per lapis`]);
   L.push([`Teoritis per lapis = ${fs(r.area)} ÷ ${fs(r.dsHi)}…${fs(r.dsLo)} = `, { b: `${f1(r.theoLo)} – ${f1(r.theoHi)} kg` }]);
   L.push([`Praktis per lapis = teoritis + ${Math.round(r.lf * 100)}% loss factor = `, { b: `${f1(r.pracLo)} – ${f1(r.pracHi)} kg` }]);
   L.push([`${s.lapis} lapis = `, { b: `${f1(r.totLo)} – ${f1(r.totHi)} kg` }]);
-  L.push([`Kemasan dihitung dari angka tertinggi (${f1(r.totHi)} kg). Rekomendasi dengan sisa cat paling sedikit: `, { b: `${packWords(r.opts[0])} = ${f0(r.opts[0].kg)} kg` }]);
-  if (r.opts.length > 1) {
-    const alt = ['Pilihan lain: '];
-    r.opts.slice(1).forEach((o, i) => { if (i) alt.push(' atau '); alt.push({ b: `${packWords(o)} = ${f0(o.kg)} kg` }); });
-    L.push(alt);
-  }
+  L.push([`Kemasan dihitung dari angka tertinggi (${f1(r.totHi)} kg) dan dibulatkan ke atas: `, { b: `${packWords(r)} = ${f0(r.kg)} kg` }]);
   return L;
 }
 
 /** Ringkasan teks untuk disalin atau dikirim lewat WhatsApp */
-export function textSummary(r, st, name) {
+export function textSummary(r, st) {
+  const name = st.nama.trim(), hp = st.hp.trim();
   const L = ['Ringkasan kebutuhan cat Terbaix Hyper White'];
   if (name) L.push(`Proyek: ${name}`);
+  if (hp) L.push(`No. HP: ${hp}`);
   L.push(`Tanggal: ${dateStr(Date.now())}`);
   L.push(`Luas dicat: ${fs(r.area)} m²${st.src ? ` (${st.src})` : ''}`);
+  if (hasCut(st)) L.push(`Luas bidang ${fs(st.kotor)} m², dikurangi bagian tidak dicat ${fs(st.potong)} m²`);
   L.push(`${CONFIG.loss.bidang[st.bidang][0]}, ${CONFIG.loss.metode[st.metode][0].toLowerCase()}, ${st.lapis} lapis, pengenceran ${st.encer}%`);
   L.push(`Kebutuhan cat: ${f1(r.totLo)} – ${f1(r.totHi)} kg`);
-  L.push(`Kemasan dipilih: ${packWords(r)} (${f0(r.kg)} kg, sisa ± ${f1(Math.max(0, r.sisa))} kg)`);
-  if (r.opts.length > 1) L.push(`Pilihan lain: ${altText(r)}`);
+  L.push(`Kemasan: ${packWords(r)} (${f0(r.kg)} kg, sisa ± ${f1(Math.max(0, r.sisa))} kg)`);
   L.push(`Daya sebar teoritis ${CONFIG.dayaSebar[0]}–${CONFIG.dayaSebar[1]} m²/kg per lapis. Hasil bersifat estimasi.`);
   return L.join('\n');
 }
 
 export const waLink = (r, st) =>
-  `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(textSummary(r, st, st.nama.trim()))}`;
+  `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(textSummary(r, st))}`;
+
+/** Pesan pesanan untuk WhatsApp toko (tombol setelah "Hitung kebutuhan") */
+export function orderText(r, st) {
+  const L = ['Halo Terbaix, saya ingin memesan cat Terbaix Hyper White.', `Kebutuhan: ${packWords(r)} (${f0(r.kg)} kg)`];
+  L.push(`Luas dicat: ${fs(r.area)} m², ${st.lapis} lapis`);
+  if (st.nama.trim()) L.push(`Proyek: ${st.nama.trim()}`);
+  if (st.hp.trim()) L.push(`No. HP: ${st.hp.trim()}`);
+  return L.join('\n');
+}
+
+/** Tautan WhatsApp toko: nomor -> wa.me (dengan pesan bila ada), tautan lengkap dipakai apa adanya, kosong -> null */
+export function waTo(value, text = '') {
+  const v = String(value || '').trim();
+  if (!v) return null;
+  if (/^https?:\/\//i.test(v)) return v;
+  const digits = v.replace(/\D/g, '').replace(/^0/, '62');
+  if (!digits) return null;
+  return `https://wa.me/${digits}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
+}
+
+/** Tautan WhatsApp toko berisi pesan pesanan dari hasil hitung (tanpa hasil: tanpa pesan) */
+export const storeWaLink = (value, r, st) => waTo(value, r ? orderText(r, st) : '');
+
+/* ---------- nomor HP ---------- */
+/** Kosong boleh (opsional). Bila diisi: angka, spasi, +, -, titik atau kurung, 9–15 digit. */
+export function phoneError(v) {
+  const s = String(v || '').trim();
+  if (!s) return '';
+  if (!/^[+\d][\d\s().-]*$/.test(s)) return 'Gunakan angka saja, misalnya 0812 3456 7890.';
+  const digits = s.replace(/\D/g, '').length;
+  if (digits < 9) return 'Nomor HP terlalu pendek.';
+  if (digits > 15) return 'Nomor HP terlalu panjang.';
+  return '';
+}

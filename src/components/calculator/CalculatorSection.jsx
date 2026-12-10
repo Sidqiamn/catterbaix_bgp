@@ -48,8 +48,8 @@ export default function CalculatorSection({ variant = 'site' }) {
           )}
           <p className="max-w-[34em] text-muted">
             {page
-              ? 'Isi luas dan kondisi bidang. Ringkasan kebutuhan dan pilihan kemasan pail atau galon langsung diperbarui setiap kali Anda mengubah angka.'
-              : 'Isi data proyek. Ringkasan kebutuhan langsung diperbarui dengan rumus daya sebar Terbaix setiap kali Anda mengubah angka.'}
+              ? 'Isi luas dan kondisi bidang, lalu klik Hitung kebutuhan. Ringkasan kebutuhan dan jumlah pail muncul di samping.'
+              : 'Isi data proyek, lalu klik Hitung kebutuhan. Ringkasan dihitung dengan rumus daya sebar Terbaix.'}
           </p>
         </div>
 

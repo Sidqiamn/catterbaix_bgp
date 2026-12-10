@@ -9,9 +9,18 @@ import Logo from '../ui/Logo.jsx';
 const GUIDE = [
   ['wall', 'Siapkan permukaan', 'Pastikan dinding bersih, kering dan bebas debu, minyak atau cat lama yang mengelupas.'],
   ['drop', 'Aduk dan encerkan', `Aduk cat hingga rata. Bila perlu, encerkan dengan air bersih maksimal ${CONFIG.pengenceranMaks}%.`],
-  ['roller', 'Lapis pertama', 'Aplikasikan dengan kuas, roll atau spray. Permukaan kering dalam ½ jam.'],
+  [
+    'layers',
+    'Aplikasikan cat primer',
+    'Aplikasikan cat primer secara merata menggunakan kuas, roll, atau spray. Biarkan hingga kering sebelum melanjutkan ke lapisan cat berikutnya.'
+  ],
+  ['roller', 'Lapis pertama', 'Aplikasikan dengan kuas, roll atau spray. Kering sentuh permukaan dalam ½ jam.'],
   ['clock', 'Lapis kedua', 'Lanjutkan minimal 2 jam kemudian. Hasil terbaik didapat setelah 1 malam.']
 ];
+
+/* 5 kartu: satu baris di layar lebar, 3 + 2 di tablet, 2 + 2 + 1 di layar kecil, satu kolom di ponsel */
+const guideSpan = (i, n) =>
+  i < 3 ? 'md:col-span-2 xl:col-span-1' : i === n - 1 && n % 2 ? 'sm:col-span-2 md:col-span-3 xl:col-span-1' : 'md:col-span-3 xl:col-span-1';
 
 export function GuideSection() {
   return (
@@ -19,11 +28,14 @@ export function GuideSection() {
       <div className="mx-auto max-w-[1240px]">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
           <h2 id="guideTitle" className="text-[clamp(28px,3vw,40px)] font-bold">Panduan aplikasi</h2>
-          <p className="max-w-[30em] text-[#e8eeff]/74">Empat langkah agar daya tutup dan daya sebar sesuai perhitungan.</p>
+          <p className="max-w-[30em] text-[#e8eeff]/74">Lima langkah agar daya tutup dan daya sebar sesuai perhitungan.</p>
         </div>
-        <ol className="grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
-          {GUIDE.map(([icon, title, text]) => (
-            <li key={title} className="relative rounded-[20px] border border-white/11 bg-white/6 px-[22px] py-6">
+        <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-6 xl:grid-cols-5">
+          {GUIDE.map(([icon, title, text], i) => (
+            <li key={title} className={`relative rounded-[20px] border border-white/11 bg-white/6 px-[22px] py-6 xl:px-5 ${guideSpan(i, GUIDE.length)}`}>
+              <span aria-hidden="true" className="absolute top-6 right-[22px] font-display text-[15px] leading-none font-bold tracking-[.04em] text-gold-2/75 xl:right-5">
+                {String(i + 1).padStart(2, '0')}
+              </span>
               <span className="mb-[18px] grid size-[52px] place-items-center rounded-2xl bg-gold/14 text-gold-2">
                 <Icon name={icon} className="size-[26px]" />
               </span>
@@ -40,7 +52,6 @@ export function GuideSection() {
 /* ---------------- FAQ ---------------- */
 const [DS_MIN, DS_MAX] = CONFIG.dayaSebar;
 const PAIL = `${CONFIG.namaKemasan[0]} ${CONFIG.kemasan[0]} kg`;
-const GALON = `${CONFIG.namaKemasan[1]} ${CONFIG.kemasan[1]} kg`;
 const k = 1 + CONFIG.pengenceranMaks / 100;
 const PAIL_ENCER = `${f1((DS_MIN * k * CONFIG.kemasan[0]) / 2)}–${f1((DS_MAX * k * CONFIG.kemasan[0]) / 2)}`;
 
@@ -50,7 +61,11 @@ const FAQ = [
   ['Apakah bisa untuk eksterior?', 'Terbaix dikhususkan untuk interior: plesteran semen, beton, batu bata, kayu, gypsum, asbes, hardboard dan softboard.'],
   [
     'Mengapa hasilnya berupa rentang?',
-    `Daya sebar teoritis ${DS_MIN}–${DS_MAX} m²/kg per lapis bergantung pada kondisi permukaan. Rekomendasi kemasan dihitung dari angka ${DS_MIN} m²/kg agar cat tidak kurang di tengah pekerjaan. Kalkulator juga menampilkan pilihan lain bila ada, misalnya 5 ${GALON} sebagai ganti 1 ${PAIL}.`
+    `Daya sebar teoritis ${DS_MIN}–${DS_MAX} m²/kg per lapis bergantung pada kondisi permukaan. Rekomendasi kemasan dihitung dari angka ${DS_MIN} m²/kg agar cat tidak kurang di tengah pekerjaan, lalu dibulatkan ke atas dalam ${PAIL}.`
+  ],
+  [
+    'Bagaimana jika dinding ada jendela atau pintunya?',
+    'Klik "Tidak tahu luasnya?" di kalkulator, isi ukuran bidang, lalu nyalakan "Hitung detail pengurangan". Tambahkan jendela, pintu, roster atau bagian lain yang tidak dicat (ukuran standar sudah terisi, tinggal disesuaikan), dan luasnya otomatis dikurangkan.'
   ],
   ['Apa itu loss factor?', 'Bagian cat yang terbuang saat aplikasi, misalnya tertinggal di alat, tercecer atau menjadi overspray. Nilainya dijumlahkan dari metode aplikasi (5–20%) dan jenis bidang (5–25%).']
 ];
@@ -142,6 +157,7 @@ export function Footer() {
           <h3 className="mb-3.5 font-sans text-[14.5px] leading-[1.2] font-[650] text-white">Bantuan</h3>
           <ul className="grid gap-1">
             <li><a href="#panduan" className={footLink}>Panduan aplikasi</a></li>
+            <li><a href="#lokasi" className={footLink}>Lokasi cabang</a></li>
             <li><a href="#faq" className={footLink}>FAQ</a></li>
           </ul>
         </div>

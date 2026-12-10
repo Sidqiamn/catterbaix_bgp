@@ -33,7 +33,10 @@ export default function SmoothScrollProvider({ children }) {
       lenis,
       goTo(target) {
         if (!target) return;
-        if (lenis) lenis.scrollTo(target, { offset: target.id === 'kalkulator' ? -40 : -84, duration: 1.4 });
+        // data-scroll-offset pada elemen tujuan menimpa jarak bawaan (kartu peta: tepat di bawah header)
+        const own = target.dataset && target.dataset.scrollOffset;
+        const offset = own !== undefined ? Number(own) : target.id === 'kalkulator' ? -40 : -84;
+        if (lenis) lenis.scrollTo(target, { offset, duration: 1.4 });
         else target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
       },
       lock() {

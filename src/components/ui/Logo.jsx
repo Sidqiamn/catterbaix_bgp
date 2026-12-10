@@ -1,42 +1,25 @@
 import { useId } from 'react';
 import { cx } from '../../lib/format.js';
-import { LOGO_X, LOGO_X_VIEWBOX, RED_STOPS } from './logoPaths.js';
-
-/** Huruf "x" logo dengan sapuan kuas merah. Ukurannya mengikuti font-size induk. */
-export function LogoX({ className = '' }) {
-  const id = useId().replace(/:/g, '');
-  return (
-    <svg
-      viewBox={LOGO_X_VIEWBOX}
-      aria-hidden="true"
-      focusable="false"
-      className={cx('ml-[.02em] inline-block h-[1.07em] w-[.81em] overflow-visible align-[-.01em]', className)}
-    >
-      <defs>
-        <linearGradient id={`red${id}`} x1="0" y1="1" x2="1" y2="0">
-          {RED_STOPS.map(([o, c]) => <stop key={o} offset={o} stopColor={c} />)}
-        </linearGradient>
-      </defs>
-      <path fill="currentColor" d={LOGO_X.bar1} />
-      <path fill="currentColor" d={LOGO_X.bar2} />
-      <path fill={`url(#red${id})`} d={LOGO_X.brush} />
-      <path fill="#ff6a5c" opacity=".7" d={LOGO_X.shine} />
-    </svg>
-  );
-}
+import { LOGO_RED, LOGO_RED_GRAD, LOGO_VIEWBOX, LOGO_WHITE, RED_STOPS } from './logoPaths.js';
 
 /**
- * Logo teks "Terbaix". `size` dan `tone` berupa kelas Tailwind (ukuran huruf dan warna),
- * dipisah dari className agar tidak bentrok dengan nilai bawaan.
+ * Logo "Terbaix" sesuai label produk: huruf putih (mengikuti warna teks) dan sapuan kuas merah.
+ * `size` dan `tone` berupa kelas Tailwind (ukuran huruf dan warna), dipisah dari className
+ * agar tidak bentrok dengan nilai bawaan. Tinggi logo mengikuti font-size.
  */
-export default function Logo({ href = '#', label = 'Terbaix, ke beranda', size = 'text-[30px]', tone = 'text-navy', className = '' }) {
+export default function Logo({ href = '#', label = 'Terbaix, ke beranda', size = 'text-[30px]', tone = 'text-white', className = '' }) {
+  const id = useId().replace(/:/g, '');
   return (
-    <a
-      href={href}
-      aria-label={label}
-      className={cx('inline-block font-display leading-none font-bold tracking-[-.012em] whitespace-nowrap no-underline', size, tone, className)}
-    >
-      Terbai<LogoX />
+    <a href={href} aria-label={label} className={cx('inline-flex flex-none items-center leading-none no-underline', size, tone, className)}>
+      <svg viewBox={LOGO_VIEWBOX} aria-hidden="true" focusable="false" className="block h-[1.03em] w-auto overflow-visible">
+        <defs>
+          <linearGradient id={`tbxRed${id}`} gradientUnits="userSpaceOnUse" {...LOGO_RED_GRAD}>
+            {RED_STOPS.map(([o, c]) => <stop key={o} offset={o} stopColor={c} />)}
+          </linearGradient>
+        </defs>
+        <path fill="currentColor" d={LOGO_WHITE} />
+        <path fill={`url(#tbxRed${id})`} d={LOGO_RED} />
+      </svg>
     </a>
   );
 }

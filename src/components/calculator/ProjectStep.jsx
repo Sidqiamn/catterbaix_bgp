@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { CONFIG } from '../../config.js';
 import { useCalc } from '../../context/CalculatorContext.jsx';
+import { phoneError } from '../../lib/calc.js';
+import { databaseOn } from '../../lib/database.js';
 import { clamp, cx, inStr, num } from '../../lib/format.js';
-import Button from '../ui/Button.jsx';
 import Icon from '../ui/Icon.jsx';
+import ActionFan from './ActionFan.jsx';
 import Step from './Step.jsx';
 import { control, controlBox, field, hint, label, unitTag } from './styles.js';
 
@@ -23,14 +25,20 @@ function Select({ id, value, onChange, options }) {
 const optionsOf = (group) => Object.entries(group).map(([k, [t]]) => [k, t]);
 
 export default function ProjectStep() {
-  const { st, patch, setLuas, openArea, hitung, reset, syncRev, flashRev, refs } = useCalc();
-  const [text, setText] = useState(() => inStr(st.luas));
+  const { st, patch, setLuas, openArea, needLuas, syncRev, flashRev, refs } = useCalc();
+  const luasText = (v) => (v > 0 ? inStr(v) : '');
+  const [text, setText] = useState(() => luasText(st.luas));
   const [invalid, setInvalid] = useState(false);
+  // pesan salah nomor HP baru muncul setelah kolom ditinggalkan (atau saat menyimpan)
+  const [hpTouched, setHpTouched] = useState(false);
+  const hpErr = phoneError(st.hp);
+  const showHpErr = Boolean(hpErr) && hpTouched;
 
   /* isi ulang kolom luas bila nilainya diubah dari luar (reset, riwayat, popup) */
   useEffect(() => {
-    setText(inStr(st.luas));
+    setText(luasText(st.luas));
     setInvalid(false);
+    setHpTouched(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [syncRev]);
 
@@ -55,12 +63,13 @@ export default function ProjectStep() {
     setLuas(bad || empty ? 0 : v);
   };
 
-  const setLapis = (v) => patch({ lapis: clamp(v, 1, 3) });
+  const LAPIS = Array.from({ length: CONFIG.lapisMaks }, (_, i) => i + 1);
+  const setLapis = (v) => patch({ lapis: clamp(v, 1, CONFIG.lapisMaks) });
   const onLapisKey = (e) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!step) return;
     e.preventDefault();
-    const v = clamp(st.lapis + step, 1, 3);
+    const v = clamp(st.lapis + step, 1, CONFIG.lapisMaks);
     setLapis(v);
     const b = e.currentTarget.querySelector(`[data-v="${v}"]`);
     if (b) b.focus();
@@ -69,8 +78,52 @@ export default function ProjectStep() {
   const maxEncer = CONFIG.pengenceranMaks;
 
   return (
-    <Step n={1} titleId="s1t" title="Informasi proyek" desc="Masukkan luas dan kondisi bidang yang akan dicat.">
+    <Step n={1} titleId="s1t" title="Informasi proyek" desc="Isi nama proyek dan nomor HP, lalu luas dan kondisi bidang yang akan dicat.">
       <div className="grid grid-cols-2 gap-x-[18px] gap-y-4 max-sm:grid-cols-1">
+        <div className={field}>
+          <label htmlFor="nama" className={label}>Nama proyek</label>
+          <input
+            id="nama"
+            maxLength={60}
+            autoComplete="off"
+            placeholder="Contoh: Rumah Pak Budi"
+            value={st.nama}
+            onChange={(e) => patch({ nama: e.target.value })}
+            className={control}
+          />
+        </div>
+
+        <div className={field}>
+          <label htmlFor="hp" className={label}>
+            Nomor HP <span className="font-medium text-muted">opsional</span>
+          </label>
+          <input
+            ref={refs.hp}
+            id="hp"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            maxLength={20}
+            placeholder="Contoh: 0812 3456 7890"
+            value={st.hp}
+            aria-invalid={showHpErr}
+            aria-describedby={showHpErr ? 'hpErr' : undefined}
+            onChange={(e) => patch({ hp: e.target.value.replace(/[^\d\s+().-]/g, '') })}
+            onBlur={() => setHpTouched(true)}
+            className={control}
+          />
+          {showHpErr && <span id="hpErr" className="text-[13px] font-[550] text-err">{hpErr}</span>}
+        </div>
+
+        {databaseOn() && (
+          <p className="col-span-full -mt-1 flex items-start gap-2 text-[13px] leading-[1.45] text-muted">
+            <Icon name="lock" className="mt-[1px] size-[15px] flex-none text-accent" />
+            <span>Nama proyek, nomor HP, dan hasil hitung dikirim ke tim Terbaix saat Anda menekan Hitung kebutuhan, agar kami dapat membantu pesanan Anda.</span>
+          </p>
+        )}
+
+        <hr aria-hidden="true" className="col-span-full my-0.5 border-0 border-t border-dashed border-line" />
+
         <div className={field}>
           <label htmlFor="luas" className={label}>Luas permukaan</label>
           <span className="relative block">
@@ -80,8 +133,9 @@ export default function ProjectStep() {
               inputMode="decimal"
               autoComplete="off"
               value={text}
-              aria-invalid={invalid}
-              aria-describedby={st.src ? 'luasSrc' : undefined}
+              placeholder="Contoh: 120"
+              aria-invalid={invalid || needLuas}
+              aria-describedby={needLuas ? 'luasErr' : st.src ? 'luasSrc' : undefined}
               onChange={(e) => onLuas(e.target.value)}
               className={cx(control, 'pr-10')}
             />
@@ -103,6 +157,7 @@ export default function ProjectStep() {
             </span>
             <Icon name="arrow" className="ml-auto size-[18px] text-accent" />
           </button>
+          {needLuas && <span id="luasErr" className="text-[13px] font-[550] text-err">Isi luas permukaan untuk menghitung kebutuhan cat.</span>}
           {st.src && <span id="luasSrc" className={hint}>Dihitung dari {st.src}</span>}
         </div>
 
@@ -124,9 +179,9 @@ export default function ProjectStep() {
             role="radiogroup"
             aria-labelledby="lapisL"
             onKeyDown={onLapisKey}
-            className="grid h-12 grid-cols-3 gap-1 rounded-xl border border-line bg-field p-1"
+            className="grid h-12 grid-cols-2 gap-1 rounded-xl border border-line bg-field p-1"
           >
-            {[1, 2, 3].map((v) => (
+            {LAPIS.map((v) => (
               <button
                 key={v}
                 type="button"
@@ -177,15 +232,7 @@ export default function ProjectStep() {
         </div>
       </div>
 
-      <div className="mt-[22px] flex flex-wrap gap-2.5">
-        <Button variant="blue" onClick={hitung} className="max-sm:flex-auto">
-          <Icon name="calc" />
-          Hitung kebutuhan
-        </Button>
-        <Button variant="line" onClick={reset} className="max-sm:flex-auto">
-          Reset
-        </Button>
-      </div>
+      <ActionFan />
     </Step>
   );
 }

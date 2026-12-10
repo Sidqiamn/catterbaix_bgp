@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useCalc } from '../../context/CalculatorContext.jsx';
 import { useScroll } from '../../context/ScrollContext.jsx';
-import { AREA, areaOf } from '../../lib/calc.js';
+import { AREA, areaInfo, cutWords } from '../../lib/calc.js';
 import { cx, f1, inStr, num, prefersReducedMotion } from '../../lib/format.js';
 import Button from '../ui/Button.jsx';
 import Icon from '../ui/Icon.jsx';
+import CutSection from './CutSection.jsx';
 import ShapeFigure from './ShapeFigure.jsx';
 import { control, field, label, unitTag } from './styles.js';
 
@@ -34,8 +35,10 @@ export default function AreaDialog() {
   const [texts, setTexts] = useState({});
 
   const shape = st.shape;
-  const area = areaOf(st);
+  const info = areaInfo(st);
+  const area = info.gross;
   const vals = shape ? st.shapes[shape] : null;
+  const cutting = info.cut > 0 && area != null;
 
   const focusFirst = useCallback(() => {
     const el = shape ? fieldsRef.current && fieldsRef.current.querySelector('input') : pickRef.current && pickRef.current.querySelector('button');
@@ -126,6 +129,7 @@ export default function AreaDialog() {
   };
 
   const eq = !shape ? 'Pilih bentuk dan isi ukurannya' : area == null ? 'Isi ukuran untuk melihat luasnya' : `${AREA[shape].eq(vals)} = ${f1(area)} m²`;
+  const share = cutting && !info.over ? Math.max(0, Math.min(100, (info.net / area) * 100)) : 100;
 
   return (
     <dialog
@@ -136,7 +140,7 @@ export default function AreaDialog() {
       onPointerDown={(e) => { downOnBackdrop.current = e.target === dlgRef.current; }}
       onClick={(e) => { if (e.target === dlgRef.current && downOnBackdrop.current) closeArea(); }}
       className={cx(
-        'm-auto max-h-[calc(100dvh_-_32px)] w-[min(580px,calc(100vw_-_32px))] max-w-[calc(100vw_-_32px)] overflow-auto overscroll-contain',
+        'm-auto max-h-[calc(100dvh_-_32px)] w-[min(720px,calc(100vw_-_32px))] max-w-[calc(100vw_-_32px)] overflow-auto overscroll-contain',
         'rounded-3xl border-0 bg-white p-0 text-ink shadow-[0_40px_80px_-24px_rgba(5,7,31,.6)]',
         'backdrop:bg-[rgba(5,7,31,.58)] backdrop:backdrop-blur-[3px]',
         'max-sm:mx-0 max-sm:mt-auto max-sm:mb-0 max-sm:max-h-[92dvh] max-sm:w-full max-sm:max-w-full max-sm:rounded-b-none',
@@ -153,7 +157,9 @@ export default function AreaDialog() {
         <div className="flex items-start justify-between gap-4">
           <div>
             <h3 id="dlgTitle" className="text-[22px] font-bold max-sm:text-xl">Hitung luas permukaan</h3>
-            <p id="dlgDesc" className="mt-1 text-[14.5px] text-muted">Pilih bentuk bidang, lalu isi ukurannya dalam meter.</p>
+            <p id="dlgDesc" className="mt-1 text-[14.5px] text-muted">
+              Pilih bentuk bidang, isi ukurannya dalam meter, lalu kurangi jendela, pintu atau bagian lain yang tidak dicat.
+            </p>
           </div>
           <button
             type="button"
@@ -196,7 +202,7 @@ export default function AreaDialog() {
         ) : (
           <div ref={bodyRef} className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-center gap-[18px] max-sm:grid-cols-1 max-sm:gap-3.5">
             <svg viewBox="0 0 320 180" aria-hidden="true" className="block aspect-[320/180] h-auto w-full rounded-2xl border border-line bg-field">
-              <ShapeFigure shape={shape} v={vals} />
+              <ShapeFigure shape={shape} v={vals} cuts={st.cutOn ? st.cuts : []} />
             </svg>
             <div ref={fieldsRef} className="grid gap-3">
               {AREA[shape].f.map(([f, lab]) => {
@@ -225,19 +231,47 @@ export default function AreaDialog() {
           </div>
         )}
 
-        <div aria-live="polite" className="flex items-center justify-between gap-3 rounded-2xl bg-[linear-gradient(170deg,#18207a,#0e1356)] px-[18px] py-3.5 text-white">
-          <div>
-            <span className="block text-[13.5px] font-[650] text-frost/80">Luas permukaan</span>
-            <small className="mt-[3px] block text-[13px] text-frost/70">{eq}</small>
+        {shape && <CutSection key={openCount} />}
+
+        <div aria-live="polite" className="rounded-2xl bg-[linear-gradient(170deg,#18207a,#0e1356)] px-[18px] py-3.5 text-white">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <span className="block text-[13.5px] font-[650] text-frost/80">{cutting ? 'Luas dicat' : 'Luas permukaan'}</span>
+              {cutting ? (
+                <>
+                  <small className="mt-[3px] block text-[13px] text-frost/70 tabular-nums">Luas bidang {eq}</small>
+                  <small className="mt-0.5 block text-[13px] text-frost/70 tabular-nums">
+                    Dikurangi {cutWords(st.cuts) || 'bagian tidak dicat'} = −{f1(info.cut)} m²
+                  </small>
+                </>
+              ) : (
+                <small className="mt-[3px] block text-[13px] text-frost/70">{eq}</small>
+              )}
+            </div>
+            <b className="flex-none font-display text-[28px] leading-none font-extrabold tracking-[-.02em] whitespace-nowrap max-xs:text-[25px]">
+              {area == null ? '–' : info.over ? '0 m²' : `${f1(cutting ? info.net : area)} m²`}
+            </b>
           </div>
-          <b className="font-display text-[28px] leading-none font-extrabold tracking-[-.02em] whitespace-nowrap">
-            {area == null ? '–' : `${f1(area)} m²`}
-          </b>
+          {cutting && !info.over && (
+            <div className="mt-3">
+              <div className="h-1.5 overflow-hidden rounded-full bg-[repeating-linear-gradient(135deg,rgba(255,255,255,.18)_0_4px,rgba(255,255,255,.06)_4px_8px)]">
+                <div className="h-full rounded-full bg-gold" style={{ width: `${share}%` }} />
+              </div>
+              <span className="mt-1.5 block text-[12px] text-frost/65">
+                {Math.round(share)}% dari luas bidang dicat, {Math.round(100 - share)}% tidak dicat
+              </span>
+            </div>
+          )}
+          {info.over && (
+            <p role="alert" className="mt-2.5 rounded-lg bg-[#ff5a5a]/16 px-2.5 py-2 text-[13px] leading-[1.4] font-semibold text-[#ffd2d2]">
+              Pengurangan ({f1(info.cut)} m²) sama atau lebih besar dari luas bidang ({f1(area)} m²). Periksa ukurannya.
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap justify-end gap-2.5">
           <Button variant="line" onClick={closeArea} className="max-sm:flex-1">Batal</Button>
-          <Button variant="blue" type="submit" disabled={area == null} className="max-sm:flex-1">
+          <Button variant="blue" type="submit" disabled={!info.ok} className="max-sm:flex-1">
             <Icon name="check" />
             Pakai luas
           </Button>

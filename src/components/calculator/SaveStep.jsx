@@ -1,65 +1,99 @@
+import { useMemo } from 'react';
 import { useCalc } from '../../context/CalculatorContext.jsx';
-import { packWords, waLink } from '../../lib/calc.js';
+import { DEF, compute, merge, packWords, waLink } from '../../lib/calc.js';
 import { cx, dateStr, fs } from '../../lib/format.js';
 import Button from '../ui/Button.jsx';
 import Icon from '../ui/Icon.jsx';
 import Step from './Step.jsx';
-import { control, field, label } from './styles.js';
+import { label } from './styles.js';
 
+/* [nilai, pilihan, teks tombol] */
 const FORMATS = [
-  ['pdf', 'PDF'],
-  ['png', 'Gambar (PNG)'],
-  ['txt', 'Teks (salin)']
+  ['pdf', 'PDF', 'Simpan PDF'],
+  ['png', 'Gambar (PNG)', 'Simpan gambar'],
+  ['txt', 'Teks (salin)', 'Salin teks']
 ];
 
 export default function SaveStep() {
-  const { st, r, patch, simpan, history, loadHistory, deleteHistory, canFiles } = useCalc();
+  const { st, calc, stale, patch, simpan, ensureResult, history, loadHistory, deleteHistory, canFiles } = useCalc();
+  const shareHref = calc && !stale ? waLink(calc.r, { ...calc.st, nama: st.nama, hp: st.hp }) : '#';
   const formats = canFiles ? FORMATS : FORMATS.filter(([v]) => v === 'txt');
+  const cur = formats.find(([v]) => v === st.format) || formats[0];
+
+  /* riwayat lama dihitung ulang dengan aturan sekarang (selalu pail 25 kg) */
+  const rows = useMemo(
+    () =>
+      history.map((h) => {
+        const s = merge(DEF, h.st || {});
+        return { ...h, area: Number(h.sum.area) || s.luas || 0, packs: packWords(compute(s)) };
+      }),
+    [history]
+  );
+
+  const onFmtKey = (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const i = formats.findIndex(([v]) => v === cur[0]);
+    const [v] = formats[(i + step + formats.length) % formats.length];
+    patch({ format: v });
+    const b = e.currentTarget.querySelector(`[data-v="${v}"]`);
+    if (b) b.focus();
+  };
 
   return (
     <Step n={2} titleId="s2t" title="Simpan hasil" desc="Simpan perhitungan untuk dibawa ke toko atau dikirim ke tukang.">
-      <div className="grid grid-cols-2 gap-x-[18px] gap-y-4 max-sm:grid-cols-1">
-        <div className={field}>
-          <label htmlFor="nama" className={label}>Nama proyek</label>
-          <input
-            id="nama"
-            maxLength={60}
-            autoComplete="off"
-            placeholder="Contoh: Rumah Pak Budi"
-            value={st.nama}
-            onChange={(e) => patch({ nama: e.target.value })}
-            className={control}
-          />
-        </div>
-        <div className={field}>
-          <label htmlFor="format" className={label}>Simpan sebagai</label>
-          <div className="relative">
-            <select id="format" value={st.format} onChange={(e) => patch({ format: e.target.value })} className={cx(control, 'pr-10')}>
-              {formats.map(([v, t]) => (
-                <option key={v} value={v}>{t}</option>
-              ))}
-            </select>
-            <Icon name="chev" className="pointer-events-none absolute top-1/2 right-3 size-[18px] -translate-y-1/2 text-[#7a83ad]" />
-          </div>
+      <div className="grid gap-[7px]">
+        <span id="fmtL" className={label}>Simpan sebagai</span>
+        <div
+          role="radiogroup"
+          aria-labelledby="fmtL"
+          onKeyDown={onFmtKey}
+          className={cx('grid h-12 gap-1 rounded-xl border border-line bg-field p-1', formats.length === 3 ? 'grid-cols-3' : 'grid-cols-1')}
+        >
+          {formats.map(([v, t]) => (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              data-v={v}
+              aria-checked={cur[0] === v}
+              tabIndex={cur[0] === v ? 0 : -1}
+              onClick={() => patch({ format: v })}
+              className={
+                'rounded-[9px] border-0 bg-transparent px-1 text-[14.5px] leading-[1.15] font-[650] text-muted transition-colors duration-200 ' +
+                'aria-checked:bg-white aria-checked:text-ink aria-checked:shadow-[0_1px_3px_rgba(10,20,80,.16)] max-xs:text-[13px]'
+              }
+            >
+              {t}
+            </button>
+          ))}
         </div>
       </div>
 
       <div className="mt-[22px] flex flex-wrap gap-2.5">
         <Button variant="blue" onClick={simpan} className="max-sm:flex-auto">
-          <Icon name="download" />
-          Simpan hasil
+          <Icon name={cur[0] === 'txt' ? 'copy' : 'download'} />
+          {cur[2]}
         </Button>
-        <Button variant="line" href={waLink(r, st)} target="_blank" rel="noopener" className="max-sm:flex-auto">
+        <Button
+          variant="line"
+          href={shareHref}
+          target="_blank"
+          rel="noopener"
+          onClick={(e) => { if (!ensureResult()) e.preventDefault(); }}
+          className="max-sm:flex-auto"
+        >
           <Icon name="chat" />
           Bagikan ke WhatsApp
         </Button>
       </div>
 
-      {history.length > 0 && (
+      {rows.length > 0 && (
         <div className="mt-[22px] border-t border-line pt-[18px]">
           <h4 className="mb-2.5 text-[15px] font-semibold">Riwayat di perangkat ini</h4>
           <ul className="grid gap-2">
-            {history.map((h) => (
+            {rows.map((h) => (
               <li
                 key={h.id}
                 className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-[14px] border border-line bg-field py-2.5 pr-2.5 pl-3.5"
@@ -67,7 +101,7 @@ export default function SaveStep() {
                 <div>
                   <b className="block truncate text-[15px]">{h.name}</b>
                   <span className="text-[13px] text-muted">
-                    {dateStr(h.at)} · {fs(Number(h.sum.area) || 0)} m² · {packWords(h.sum)}
+                    {dateStr(h.at)} · {fs(h.area)} m² · {h.packs}
                   </span>
                 </div>
                 <Button variant="line" size="sm" onClick={() => loadHistory(h.id)}>

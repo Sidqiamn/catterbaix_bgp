@@ -8,6 +8,7 @@ const NFC = {};
 const nf = (d) => NFC[d] || (NFC[d] = new Intl.NumberFormat('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }));
 export const f1 = (v) => nf(1).format(v);
 export const f0 = (v) => nf(0).format(v);
+export const f2 = (v) => nf(2).format(v);
 /** angka bulat tanpa desimal, selain itu satu desimal */
 export const fs = (v) => (Math.abs(v - Math.round(v)) < 0.05 ? f0(v) : f1(v));
 

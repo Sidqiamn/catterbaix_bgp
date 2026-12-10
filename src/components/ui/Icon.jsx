@@ -9,6 +9,12 @@ const PATHS = {
     </>
   ),
   download: <path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />,
+  lock: (
+    <>
+      <rect x="5" y="10.5" width="14" height="10" rx="2" />
+      <path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" />
+    </>
+  ),
   chat: (
     <>
       <path d="M4 20l1.3-3.9A8.5 8.5 0 1 1 8 19.3z" />
@@ -59,6 +65,61 @@ const PATHS = {
     <>
       <circle cx="12" cy="12" r="8.5" />
       <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  reset: (
+    <>
+      <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" />
+      <path d="M4.5 4.5v4h4" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  minus: <path d="M5 12h14" />,
+  copy: (
+    <>
+      <rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.2" />
+      <path d="M15.5 8.5V6.2A2.2 2.2 0 0 0 13.3 4H6.2A2.2 2.2 0 0 0 4 6.2v7.1a2.2 2.2 0 0 0 2.2 2.2h2.3" />
+    </>
+  ),
+  /* lapisan dasar (cat primer) */
+  layers: (
+    <>
+      <path d="M12 3.5 21 8l-9 4.5L3 8z" />
+      <path d="M3 12.2l9 4.5 9-4.5" />
+      <path d="M3 16.3l9 4.5 9-4.5" />
+    </>
+  ),
+  /* bagian yang tidak dicat */
+  window: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="1.5" />
+      <path d="M12 4v16M4 12h16" />
+    </>
+  ),
+  door: (
+    <>
+      <path d="M6.5 21V4.5A1.5 1.5 0 0 1 8 3h8a1.5 1.5 0 0 1 1.5 1.5V21M4 21h16" />
+      <path d="M14.5 12.5h.01" />
+    </>
+  ),
+  doubleDoor: (
+    <>
+      <path d="M4.5 21V4.5A1.5 1.5 0 0 1 6 3h12a1.5 1.5 0 0 1 1.5 1.5V21M2.5 21h19M12 3v18" />
+      <path d="M9.6 12.5h.01M14.4 12.5h.01" />
+    </>
+  ),
+  vent: (
+    /* roster: bata berongga */
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="1.5" />
+      <circle cx="12" cy="12" r="4.5" />
+      <path d="M4 4l4.8 4.8M20 4l-4.8 4.8M4 20l4.8-4.8M20 20l-4.8-4.8" />
+    </>
+  ),
+  area: (
+    <>
+      <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" />
+      <path d="M9.5 12h5" />
     </>
   )
 };

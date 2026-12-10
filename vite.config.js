@@ -1,4 +1,4 @@
-import { renameSync, existsSync } from 'node:fs';
+import { renameSync, existsSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
@@ -12,8 +12,9 @@ const root = dirname(fileURLToPath(import.meta.url));
  *   index.html       situs lengkap (beranda 3D, keunggulan, kalkulator, data teknis, panduan, FAQ)
  *   kalkulator.html  khusus kalkulator
  *
- * `npm run build`            -> dist/ berisi kedua halaman
- * `npm run build:kalkulator` -> dist-kalkulator/index.html, hanya kalkulator (siap di-upload sendiri)
+ * `npm run build`            -> dist/ berisi kedua halaman (+ public/peta/ untuk peta 3D cabang)
+ * `npm run build:kalkulator` -> dist-kalkulator/index.html, hanya kalkulator (siap di-upload sendiri;
+ *                               aset peta 3D tidak ikut karena halaman ini tidak memuat peta)
  */
 export default defineConfig(({ mode }) => {
   const onlyCalc = mode === 'kalkulator';
@@ -32,6 +33,7 @@ export default defineConfig(({ mode }) => {
         writeBundle(opts) {
           const from = join(opts.dir, 'kalkulator.html');
           if (existsSync(from)) renameSync(from, join(opts.dir, 'index.html'));
+          rmSync(join(opts.dir, 'peta'), { recursive: true, force: true });
         }
       }
     ].filter(Boolean),

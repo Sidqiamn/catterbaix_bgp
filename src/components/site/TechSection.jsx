@@ -7,13 +7,13 @@ const tcard =
   'rounded-3xl border border-line bg-white p-[clamp(22px,3vw,36px)] shadow-[0_1px_2px_rgba(15,20,66,.04),0_20px_44px_-34px_rgba(15,20,66,.3)]';
 
 const SPEC = [
-  ['Jenis', 'Emulsi copolymer vinyl acrylic'],
-  ['Warna', 'Lihat kartu warna'],
+  ['Jenis', 'Emulsi vinyl acrylic'],
+  ['Warna', 'Hyper White'],
   ['Kilap', 'Semi doff'],
   ['Berat jenis', '1,5 – 1,55 kg/liter (tergantung warna)'],
   ['Kepadatan isi', '60 – 65%'],
   ['Daya sebar teoritis', `${CONFIG.dayaSebar[0]} – ${CONFIG.dayaSebar[1]} m²/kg untuk ketebalan lapisan kering 25 micron`],
-  ['Kecepatan pengeringan', 'Kering permukaan ½ jam, selang waktu pengecatan minimal 2 jam, hasil terbaik 1 malam'],
+  ['Kecepatan pengeringan', 'Kering sentuh permukaan ½ jam, selang waktu pengecatan minimal 2 jam, hasil terbaik 1 malam'],
   ['Pengenceran', `Maksimal ${CONFIG.pengenceranMaks}%`]
 ];
 

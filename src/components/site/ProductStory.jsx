@@ -318,7 +318,7 @@ export default function ProductStory() {
               {[
                 [`${DS_MIN}–${DS_MAX} m²/kg`, 'daya sebar per lapis'],
                 ['2 lapis', 'dijamin menutup'],
-                ['½ jam', 'kering permukaan']
+                ['½ jam', 'kering sentuh permukaan']
               ].map(([b, s]) => (
                 <li key={b} className="grid gap-0.5 border-l border-[#e2e6f1] px-[26px] first:border-l-0 first:pl-0">
                   <b className="font-display text-[22px] leading-[1.2] font-bold whitespace-nowrap">{b}</b>
@@ -350,7 +350,7 @@ export default function ProductStory() {
             <article data-panel="0" className={panelCls}>
               <h2 className={panelH}>Daya tutup maksimal, cukup dua lapis</h2>
               <p className={panelP}>
-                Emulsi copolymer vinyl acrylic dengan pigmen titanium dioxide memberi daya tutup HYPER. Dua lapis dijamin pasti menutup permukaan.
+                Emulsi vinyl acrylic dengan pigmen titanium dioxide memberi daya tutup HYPER. Dua lapis dijamin pasti menutup permukaan.
               </p>
               <ul className={chipList}>
                 {['Hasil halus dan rata', 'Kilap semi doff', 'Aplikasi mudah dan cepat'].map((c) => <li key={c} className={chip}>{c}</li>)}
@@ -366,7 +366,7 @@ export default function ProductStory() {
             <article data-panel="2" className={panelCls}>
               <h2 className={panelH}>Cepat kering, cepat selesai</h2>
               <dl className="mt-6 grid grid-cols-3 gap-3.5 max-md:mt-3.5 max-md:gap-2">
-                {[['½ jam', 'kering permukaan'], ['2 jam', 'jeda antar lapis'], ['1 malam', 'hasil terbaik']].map(([t, d]) => (
+                {[['½ jam', 'kering sentuh permukaan'], ['2 jam', 'jeda antar lapis'], ['1 malam', 'hasil terbaik']].map(([t, d]) => (
                   <div key={t} className="rounded-2xl border border-[#e6e9f2] bg-[#f6f7fb] px-3.5 py-4 max-md:px-2.5 max-md:py-3">
                     <dt className="font-display text-[clamp(22px,2.2vw,30px)] leading-[1.1] font-bold whitespace-nowrap text-navy">{t}</dt>
                     <dd className="mt-1.5 text-[13.5px] text-hero-soft">{d}</dd>

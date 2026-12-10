@@ -1,0 +1,641 @@
+{
+ "version": 2,
+ "projection": {
+  "type": "equirectangular",
+  "lon0": 118,
+  "lat0": -2.5,
+  "km_per_degree": 111.32,
+  "_note": "1 unit = 1 km. three.js: x = (lon-118)*111.32, z = -(lat+2.5)*111.32, y = elevasi_km * vertical_exaggeration"
+ },
+ "vertical_exaggeration": 1.75,
+ "exposure": 7.417212827415646,
+ "base": {
+  "bbox": [
+   90,
+   -15,
+   146,
+   11
+  ],
+  "glb": "base.glb",
+  "water": "water_base.png",
+  "lod_steps": [
+   3,
+   6,
+   12
+  ],
+  "chunk_deg": 4
+ },
+ "tiles": [
+  {
+   "id": "e10650_s0650",
+   "bounds": [
+    106.5,
+    -6.5,
+    107,
+    -6
+   ],
+   "glb": "tile_e10650_s0650.glb",
+   "water": "water_e10650_s0650.png",
+   "trees": 11012
+  },
+  {
+   "id": "e10750_s0700",
+   "bounds": [
+    107.5,
+    -7,
+    108,
+    -6.5
+   ],
+   "glb": "tile_e10750_s0700.glb",
+   "water": "water_e10750_s0700.png",
+   "trees": 29873
+  },
+  {
+   "id": "e11250_s0750",
+   "bounds": [
+    112.5,
+    -7.5,
+    113,
+    -7
+   ],
+   "glb": "tile_e11250_s0750.glb",
+   "water": "water_e11250_s0750.png",
+   "trees": 11198
+  },
+  {
+   "id": "e11500_s0900",
+   "bounds": [
+    115,
+    -9,
+    115.5,
+    -8.5
+   ],
+   "glb": "tile_e11500_s0900.glb",
+   "water": "water_e11500_s0900.png",
+   "trees": 5619
+  }
+ ],
+ "tile_lod_divisors": [
+  1,
+  2,
+  4
+ ],
+ "vegetation": "vegetation.glb",
+ "texture_scale": 2,
+ "sun": {
+  "azimuth_deg": 250,
+  "elevation_deg": 8.1,
+  "strength": 6,
+  "color": [
+   1,
+   0.72,
+   0.47
+  ],
+  "angle_deg": 1.2
+ },
+ "hdri": {
+  "file": "sky.hdr",
+  "rotation_z": 2.17300473190302,
+  "sun_clamp": 24,
+  "strength": 0.35
+ },
+ "branches": [
+  {
+   "row": 2,
+   "no": 1,
+   "name": "Bali",
+   "area": "INDONESIA TIMUR",
+   "lat": -8.66667,
+   "lon": 115.21663,
+   "tile": "e11500_s0900"
+  },
+  {
+   "row": 3,
+   "no": 2,
+   "name": "Singaraja",
+   "area": "INDONESIA TIMUR",
+   "lat": -8.112,
+   "lon": 115.0882,
+   "tile": null
+  },
+  {
+   "row": 4,
+   "no": 3,
+   "name": "Mataram",
+   "area": "INDONESIA TIMUR",
+   "lat": -8.5833,
+   "lon": 116.1167,
+   "tile": null
+  },
+  {
+   "row": 5,
+   "no": 4,
+   "name": "Kupang",
+   "area": "INDONESIA TIMUR",
+   "lat": -10.21667,
+   "lon": 123.6,
+   "tile": null
+  },
+  {
+   "row": 6,
+   "no": 5,
+   "name": "Lombok",
+   "area": "INDONESIA TIMUR",
+   "lat": -8.7,
+   "lon": 116.3,
+   "tile": null
+  },
+  {
+   "row": 7,
+   "no": 6,
+   "name": "Jakarta",
+   "area": "JAWA BARAT",
+   "lat": -6.1777,
+   "lon": 106.8403,
+   "tile": "e10650_s0650"
+  },
+  {
+   "row": 8,
+   "no": 7,
+   "name": "Jakarta Barat",
+   "area": "JAWA BARAT",
+   "lat": -6.1676,
+   "lon": 106.7673,
+   "tile": "e10650_s0650"
+  },
+  {
+   "row": 9,
+   "no": 8,
+   "name": "Jakarta Timur",
+   "area": "JAWA BARAT",
+   "lat": -6.2521,
+   "lon": 106.884,
+   "tile": "e10650_s0650"
+  },
+  {
+   "row": 10,
+   "no": 9,
+   "name": "Tangerang",
+   "area": "JAWA BARAT",
+   "lat": -6.17944,
+   "lon": 106.62991,
+   "tile": "e10650_s0650"
+  },
+  {
+   "row": 11,
+   "no": 10,
+   "name": "Bandung",
+   "area": "JAWA BARAT",
+   "lat": -6.9175,
+   "lon": 107.62444,
+   "tile": "e10750_s0700"
+  },
+  {
+   "row": 12,
+   "no": 11,
+   "name": "Serang",
+   "area": "JAWA BARAT",
+   "lat": -6.12563,
+   "lon": 106.14999,
+   "tile": null
+  },
+  {
+   "row": 13,
+   "no": 12,
+   "name": "Cirebon",
+   "area": "JAWA BARAT",
+   "lat": -6.75,
+   "lon": 108.55,
+   "tile": null
+  },
+  {
+   "row": 14,
+   "no": 13,
+   "name": "Tasikmalaya",
+   "area": "JAWA BARAT",
+   "lat": -7.35,
+   "lon": 108.21667,
+   "tile": null
+  },
+  {
+   "row": 15,
+   "no": 14,
+   "name": "Sukabumi",
+   "area": "JAWA BARAT",
+   "lat": -6.95,
+   "lon": 106.93333,
+   "tile": null
+  },
+  {
+   "row": 16,
+   "no": 15,
+   "name": "Semarang",
+   "area": "JAWA TENGAH & DIY",
+   "lat": -6.9667,
+   "lon": 110.4167,
+   "tile": null
+  },
+  {
+   "row": 17,
+   "no": 16,
+   "name": "Tegal",
+   "area": "JAWA TENGAH & DIY",
+   "lat": -6.8686,
+   "lon": 109.1129,
+   "tile": null
+  },
+  {
+   "row": 18,
+   "no": 17,
+   "name": "Purwokerto",
+   "area": "JAWA TENGAH & DIY",
+   "lat": -7.4278,
+   "lon": 109.2417,
+   "tile": null
+  },
+  {
+   "row": 19,
+   "no": 18,
+   "name": "Yogyakarta",
+   "area": "JAWA TENGAH & DIY",
+   "lat": -7.8,
+   "lon": 110.375,
+   "tile": null
+  },
+  {
+   "row": 20,
+   "no": 19,
+   "name": "Surabaya",
+   "area": "JAWA TIMUR",
+   "lat": -7.26667,
+   "lon": 112.71667,
+   "tile": "e11250_s0750"
+  },
+  {
+   "row": 21,
+   "no": 20,
+   "name": "Jember",
+   "area": "JAWA TIMUR",
+   "lat": -8.25,
+   "lon": 113.65,
+   "tile": null
+  },
+  {
+   "row": 22,
+   "no": 21,
+   "name": "Madiun",
+   "area": "JAWA TIMUR",
+   "lat": -7.63333,
+   "lon": 111.53333,
+   "tile": null
+  },
+  {
+   "row": 23,
+   "no": 22,
+   "name": "Kediri",
+   "area": "JAWA TIMUR",
+   "lat": -7.83333,
+   "lon": 112.01667,
+   "tile": null
+  },
+  {
+   "row": 24,
+   "no": 23,
+   "name": "Samarinda",
+   "area": "KALIMANTAN",
+   "lat": -0.43333,
+   "lon": 117.18333,
+   "tile": null
+  },
+  {
+   "row": 25,
+   "no": 24,
+   "name": "Berau",
+   "area": "KALIMANTAN",
+   "lat": 2.15361,
+   "lon": 117.49694,
+   "tile": null
+  },
+  {
+   "row": 26,
+   "no": 25,
+   "name": "Balikpapan",
+   "area": "KALIMANTAN",
+   "lat": -1.16667,
+   "lon": 116.88333,
+   "tile": null
+  },
+  {
+   "row": 27,
+   "no": 26,
+   "name": "Banjarmasin",
+   "area": "KALIMANTAN",
+   "lat": -3.32444,
+   "lon": 114.59102,
+   "tile": null
+  },
+  {
+   "row": 28,
+   "no": 27,
+   "name": "Palangkaraya",
+   "area": "KALIMANTAN",
+   "lat": -1.76979,
+   "lon": 113.73126,
+   "tile": null
+  },
+  {
+   "row": 29,
+   "no": 28,
+   "name": "Pontianak",
+   "area": "KALIMANTAN",
+   "lat": -0.08333,
+   "lon": 109.36667,
+   "tile": null
+  },
+  {
+   "row": 30,
+   "no": 29,
+   "name": "Singkawang",
+   "area": "KALIMANTAN",
+   "lat": 0.90734,
+   "lon": 109.00103,
+   "tile": null
+  },
+  {
+   "row": 31,
+   "no": 30,
+   "name": "Makassar",
+   "area": "SULAWESI",
+   "lat": -5.15,
+   "lon": 119.45,
+   "tile": null
+  },
+  {
+   "row": 32,
+   "no": 31,
+   "name": "Manado",
+   "area": "SULAWESI",
+   "lat": 1.51667,
+   "lon": 124.88333,
+   "tile": null
+  },
+  {
+   "row": 33,
+   "no": 32,
+   "name": "Kotamobagu",
+   "area": "SULAWESI",
+   "lat": 0.68915,
+   "lon": 124.32678,
+   "tile": null
+  },
+  {
+   "row": 34,
+   "no": 33,
+   "name": "Gorontalo",
+   "area": "SULAWESI",
+   "lat": 0.53333,
+   "lon": 123.1,
+   "tile": null
+  },
+  {
+   "row": 35,
+   "no": 34,
+   "name": "Kendari",
+   "area": "SULAWESI",
+   "lat": -3.98333,
+   "lon": 122.5,
+   "tile": null
+  },
+  {
+   "row": 36,
+   "no": 35,
+   "name": "Palu",
+   "area": "SULAWESI",
+   "lat": -0.86972,
+   "lon": 119.9,
+   "tile": null
+  },
+  {
+   "row": 37,
+   "no": 36,
+   "name": "Palembang",
+   "area": "SUMATERA BAGIAN SELATAN",
+   "lat": -3,
+   "lon": 104.71667,
+   "tile": null
+  },
+  {
+   "row": 38,
+   "no": 37,
+   "name": "Linggau",
+   "area": "SUMATERA BAGIAN SELATAN",
+   "lat": -3.29308,
+   "lon": 102.85503,
+   "tile": null
+  },
+  {
+   "row": 39,
+   "no": 38,
+   "name": "Lampung",
+   "area": "SUMATERA BAGIAN SELATAN",
+   "lat": -5.41667,
+   "lon": 105.25,
+   "tile": null
+  },
+  {
+   "row": 40,
+   "no": 39,
+   "name": "Bengkulu",
+   "area": "SUMATERA BAGIAN SELATAN",
+   "lat": -3.81667,
+   "lon": 102.31667,
+   "tile": null
+  },
+  {
+   "row": 41,
+   "no": 40,
+   "name": "Bangka",
+   "area": "SUMATERA BAGIAN SELATAN",
+   "lat": -2.13333,
+   "lon": 106.13333,
+   "tile": null
+  },
+  {
+   "row": 42,
+   "no": 41,
+   "name": "Jambi",
+   "area": "SUMATERA BAGIAN SELATAN",
+   "lat": -1.61667,
+   "lon": 103.65,
+   "tile": null
+  },
+  {
+   "row": 43,
+   "no": 42,
+   "name": "Muara Bungo",
+   "area": "SUMATERA BAGIAN SELATAN",
+   "lat": -1.48,
+   "lon": 102.13,
+   "tile": null
+  },
+  {
+   "row": 44,
+   "no": 43,
+   "name": "Pekanbaru",
+   "area": "SUMATERA BAGIAN TENGAH",
+   "lat": 0.53333,
+   "lon": 101.46667,
+   "tile": null
+  },
+  {
+   "row": 45,
+   "no": 44,
+   "name": "Padang",
+   "area": "SUMATERA BAGIAN TENGAH",
+   "lat": -0.98333,
+   "lon": 100.45,
+   "tile": null
+  },
+  {
+   "row": 46,
+   "no": 45,
+   "name": "Medan",
+   "area": "SUMATERA BAGIAN TENGAH",
+   "lat": 3.65,
+   "lon": 98.66667,
+   "tile": null
+  },
+  {
+   "row": 47,
+   "no": 46,
+   "name": "Tanjung Pinang",
+   "area": "SUMATERA BAGIAN TENGAH",
+   "lat": 0.91683,
+   "lon": 104.44329,
+   "tile": null
+  },
+  {
+   "row": 48,
+   "no": 47,
+   "name": "Tanjung Uncang",
+   "area": "SUMATERA BAGIAN TENGAH",
+   "lat": 1.05837,
+   "lon": 103.91883,
+   "tile": null
+  },
+  {
+   "row": 49,
+   "no": 49,
+   "name": "Tribuana",
+   "area": "SUMATERA BAGIAN TENGAH",
+   "lat": 1.05211,
+   "lon": 104.02851,
+   "tile": null
+  },
+  {
+   "row": 50,
+   "no": 50,
+   "name": "Tribuana Pekanbaru",
+   "area": "SUMATERA BAGIAN TENGAH",
+   "lat": 0.53333,
+   "lon": 101.46667,
+   "tile": null
+  },
+  {
+   "row": 51,
+   "no": 51,
+   "name": "GNET Experience",
+   "area": "PUSAT",
+   "lat": -6.2247,
+   "lon": 106.8095,
+   "tile": "e10650_s0650"
+  }
+ ],
+ "demo": true,
+ "compression": {
+  "draco": true,
+  "ktx2": true
+ },
+ "islands": {
+  "raster": "islands.png",
+  "step_deg": 0.05,
+  "bbox": [
+   90.0,
+   -15.0,
+   146.0,
+   11.0
+  ],
+  "groups": [
+   {
+    "id": 1,
+    "name": "Sumatera",
+    "frame": [
+     95.0,
+     -6.2,
+     108.4,
+     6.0
+    ]
+   },
+   {
+    "id": 2,
+    "name": "Jawa",
+    "frame": [
+     105.0,
+     -8.9,
+     114.7,
+     -5.7
+    ]
+   },
+   {
+    "id": 3,
+    "name": "Bali & Nusa Tenggara",
+    "frame": [
+     114.4,
+     -11.1,
+     125.4,
+     -7.9
+    ]
+   },
+   {
+    "id": 4,
+    "name": "Kalimantan",
+    "frame": [
+     108.5,
+     -4.3,
+     119.4,
+     7.2
+    ]
+   },
+   {
+    "id": 5,
+    "name": "Sulawesi",
+    "frame": [
+     118.7,
+     -6.3,
+     125.8,
+     3.9
+    ]
+   },
+   {
+    "id": 6,
+    "name": "Maluku",
+    "frame": [
+     124.9,
+     -8.5,
+     135.2,
+     3.0
+    ]
+   },
+   {
+    "id": 7,
+    "name": "Papua",
+    "frame": [
+     130.8,
+     -9.2,
+     141.2,
+     -0.2
+    ]
+   }
+  ]
+ }
+}

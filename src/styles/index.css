@@ -102,6 +102,12 @@
     #fff;
 }
 @utility bg-story { background: radial-gradient(60% 55% at 28% 50%, #edf1fd, transparent 72%), #fff; }
+/* header: biru label Terbaix (navy gelap) dengan kilau biru royal di kanan */
+@utility bg-header {
+  background:
+    radial-gradient(70% 160% at 86% 0%, rgba(58, 92, 255, .3), transparent 70%),
+    linear-gradient(100deg, #061043 0%, #0c1660 55%, #14207f 100%);
+}
 @utility bg-rays {
   background: repeating-linear-gradient(112deg, transparent 0 70px, rgba(19, 24, 92, .028) 70px 74px, transparent 74px 150px);
   -webkit-mask-image: radial-gradient(55% 55% at 55% 45%, #000, transparent 72%);
@@ -162,4 +168,32 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* ---------- tombol setelah "Hitung kebutuhan" (ActionFan.jsx) ---------- */
+.fan-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: fan-draw .6s var(--ease-soft) forwards; animation-delay: var(--d, 0ms); }
+@keyframes fan-draw { to { stroke-dashoffset: 0; } }
+.fan-pop { opacity: 0; transform: scale(.3) rotate(-14deg); animation: fan-pop .62s cubic-bezier(.34, 1.56, .64, 1) forwards; animation-delay: var(--d, 0ms); }
+@keyframes fan-pop { to { opacity: 1; transform: none; } }
+.fan-float { animation: fan-float 3.8s ease-in-out infinite; animation-delay: var(--f, 0s); }
+@keyframes fan-float { 50% { transform: translateY(-5px); } }
+.fan-slide { opacity: 0; transform: translateX(-20px); animation: fan-slide .6s var(--ease-soft) forwards; animation-delay: var(--d, 0ms); }
+@keyframes fan-slide { to { opacity: 1; transform: none; } }
+.pin-drop { animation: pin-drop .85s cubic-bezier(.3, 1.6, .5, 1) both; animation-delay: var(--d, 0ms); }
+@keyframes pin-drop { from { transform: translateY(-26px); opacity: 0; } 50% { opacity: 1; } to { transform: none; opacity: 1; } }
+.pin-ring { animation: pin-ring 2.4s ease-out infinite; }
+@keyframes pin-ring { from { transform: scale(.4); opacity: .7; } to { transform: scale(1.9); opacity: 0; } }
+.stale-ring { animation: stale-ring 1.9s ease-out infinite; }
+@keyframes stale-ring { from { transform: scale(1); opacity: .9; } to { transform: scale(1.07, 1.25); opacity: 0; } }
+/* ---------- Find Us: sorotan kartu peta setelah digulir ke sana ---------- */
+.findus-ring { animation: findus-ring 1.2s ease-out 1.05s 2 both; }
+@keyframes findus-ring {
+  from { box-shadow: 0 0 0 0 rgba(233, 185, 73, .85); }
+  to { box-shadow: 0 0 0 20px rgba(233, 185, 73, 0); }
+}
+@keyframes peta-indet { from { transform: translateX(-110%); } to { transform: translateX(420%); } }
+@media (prefers-reduced-motion: reduce) {
+  .fan-line, .fan-pop, .fan-slide, .pin-drop { animation: none; opacity: 1; transform: none; stroke-dashoffset: 0; }
+  .fan-float, .pin-ring, .stale-ring { animation: none; }
+  .findus-ring { animation: none; box-shadow: 0 0 0 3px rgba(233, 185, 73, .8); }
 }
