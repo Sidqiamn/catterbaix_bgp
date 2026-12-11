@@ -7,10 +7,10 @@ import { LOGO_RED, LOGO_RED_GRAD, LOGO_VIEWBOX, LOGO_WHITE, RED_STOPS } from './
  * `size` dan `tone` berupa kelas Tailwind (ukuran huruf dan warna), dipisah dari className
  * agar tidak bentrok dengan nilai bawaan. Tinggi logo mengikuti font-size.
  */
-export default function Logo({ href = '#', label = 'Terbaix, ke beranda', size = 'text-[30px]', tone = 'text-white', className = '' }) {
+export default function Logo({ href = '#', label = 'Terbaix, ke beranda', size = 'text-[30px]', tone = 'text-white', className = '', ...rest }) {
   const id = useId().replace(/:/g, '');
   return (
-    <a href={href} aria-label={label} className={cx('inline-flex flex-none items-center leading-none no-underline', size, tone, className)}>
+    <a href={href} aria-label={label} className={cx('inline-flex flex-none items-center leading-none no-underline', size, tone, className)} {...rest}>
       <svg viewBox={LOGO_VIEWBOX} aria-hidden="true" focusable="false" className="block h-[1.03em] w-auto overflow-visible">
         <defs>
           <linearGradient id={`tbxRed${id}`} gradientUnits="userSpaceOnUse" {...LOGO_RED_GRAD}>

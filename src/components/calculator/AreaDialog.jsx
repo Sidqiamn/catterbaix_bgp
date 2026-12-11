@@ -19,7 +19,7 @@ const EXAMPLE = { p: 4, l: 3, d: 2, s: 4 };
 
 /** Popup "Hitung luas permukaan": pilih bentuk, isi ukuran, lalu "Pakai luas" */
 export default function AreaDialog() {
-  const { st, areaOpen, closeArea, applyArea, setShape, setShapeValue } = useCalc();
+  const { st, bidang, areaOpen, closeArea, applyArea, setShape, setShapeValue } = useCalc();
   const { lock, unlock } = useScroll();
   const dlgRef = useRef(null);
   const bodyRef = useRef(null);
@@ -156,7 +156,14 @@ export default function AreaDialog() {
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h3 id="dlgTitle" className="text-[22px] font-bold max-sm:text-xl">Hitung luas permukaan</h3>
+            <h3 id="dlgTitle" className="text-[22px] font-bold max-sm:text-xl">
+              Hitung luas permukaan
+              {bidang.count > 1 && (
+                <span className="ml-2 inline-block translate-y-[-2px] rounded-full bg-[#eceefc] px-2.5 py-1 align-middle font-sans text-[13px] font-bold text-accent">
+                  Bidang {bidang.active + 1}
+                </span>
+              )}
+            </h3>
             <p id="dlgDesc" className="mt-1 text-[14.5px] text-muted">
               Pilih bentuk bidang, isi ukurannya dalam meter, lalu kurangi jendela, pintu atau bagian lain yang tidak dicat.
             </p>

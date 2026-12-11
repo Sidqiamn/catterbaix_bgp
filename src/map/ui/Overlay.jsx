@@ -1,7 +1,5 @@
 import { useEffect, useRef } from 'react'
 import { useProgress } from '@react-three/drei'
-import { CONFIG as SITE } from '../../config.js'
-import { waTo } from '../../lib/calc.js'
 import { islandAt } from '../lib/islands'
 import { titleCase } from '../lib/branches'
 import { distanceText, haversineKm } from '../lib/nearest'
@@ -29,16 +27,7 @@ const PinIcon = () => (
     <circle cx="12" cy="10" r="2.4" />
   </svg>
 )
-const ChatIcon = () => (
-  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.5a8.4 8.4 0 1 1 15.4-4.4z" />
-  </svg>
-)
-
-const askText = (b) =>
-  `Halo Terbaix, saya ingin menanyakan ketersediaan cat Terbaix Hyper White di cabang ${b.name} (${titleCase(b.area)}).`
-
-/** lower third: cabang terpilih, dengan jarak dari pengguna dan tombol tanya stok */
+/** lower third: cabang terpilih (area, nama, jarak dari pengguna) atau pulau yang diperbesar */
 export function Caption() {
   const selectedId = useStore((s) => s.selectedId)
   const branches = useStore((s) => s.branches)
@@ -47,7 +36,6 @@ export function Caption() {
   const userLoc = useStore((s) => s.userLoc)
   const sel = branches.find((b) => b.id === selectedId)
   const islandCount = focusIsland ? branches.filter((b) => islandAt(b.lon, b.lat)?.id === focusIsland.id).length : 0
-  const wa = sel ? waTo(SITE.tautan?.whatsapp || SITE.whatsapp, askText(sel)) : null
   return (
     <footer className={`caption ${sel || focusIsland ? 'caption--sel' : ''} ${indexOpen ? 'caption--under' : ''}`} aria-live="polite">
       {!sel && focusIsland ? (
@@ -65,22 +53,6 @@ export function Caption() {
           <div className="mono caption__meta">
             <PinIcon />
             {userLoc ? `${distanceText(haversineKm(userLoc, sel))} dari lokasi Anda` : `${sel.lat.toFixed(4)}, ${sel.lon.toFixed(4)}`}
-          </div>
-          <div className="caption__acts">
-            <a
-              className="caption__ask"
-              href={wa || '#'}
-              target={wa ? '_blank' : undefined}
-              rel="noopener noreferrer"
-              onClick={(e) => {
-                if (wa) return
-                e.preventDefault()
-                live.notify?.('Nomor WhatsApp toko belum tersedia.')
-              }}
-            >
-              <ChatIcon />
-              Tanya stok
-            </a>
           </div>
         </div>
       ) : null}

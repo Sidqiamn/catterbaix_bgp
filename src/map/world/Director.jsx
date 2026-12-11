@@ -3,6 +3,9 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { CameraControls, CameraControlsImpl } from '@react-three/drei'
 import { Box3, MathUtils, Vector3 } from 'three'
 import { CONFIG } from '../config'
+
+// lebar panel daftar cabang ikut skala tampilan situs (font dasar <html>: 80% di desktop)
+const uiScale = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1
 import { boundsToWorldRect, lonLatToWorld } from '../lib/geo'
 import { live, store } from '../lib/store'
 
@@ -36,7 +39,7 @@ export function Director({ rootRef, dofRef }) {
     const widthKm = size.width / size.height < 0.8 ? cfg.overviewWidthKm * 0.6 : cfg.overviewWidthKm
     // desktop with the branch list open (right): fit the archipelago into the free part, so no pin
     // (e.g. Jayapura in the far east) hides under the list
-    const panel = withList && size.width > 900 ? 380 : 0
+    const panel = withList && size.width > 900 ? 380 * uiScale() : 0
     const hfU = 2 * Math.atan(Math.tan(hf / 2) * ((size.width - panel) / size.width))
     const d = Math.max(widthKm / 2 / Math.tan(hfU / 2), (2300 * Math.cos(MathUtils.degToRad(cfg.overviewPolarDeg))) / 2 / Math.tan(vf / 2) * (size.width / size.height < 0.8 ? 0 : 1)) * 1.05
     // landscape: center on the branch spread; portrait keeps the original middle framing
@@ -83,7 +86,7 @@ export function Director({ rootRef, dofRef }) {
     const c = controls.current
     if (!c) return
     const W = size.width, H = size.height
-    const panel = store.get().indexOpen && W > 900 ? 380 : 0
+    const panel = store.get().indexOpen && W > 900 ? 380 * uiScale() : 0
     const minX = W * 0.1, maxX = W - panel - W * 0.16 // kanan: ruang untuk label nama
     const p = lonLatToWorld(b.lon, b.lat, 0).project(camera)
     const sx = ((p.x + 1) / 2) * W
@@ -120,7 +123,7 @@ export function Director({ rootRef, dofRef }) {
         const aspect = size.width / Math.max(1, size.height)
         const hf = 2 * Math.atan(Math.tan(vf / 2) * aspect)
         // keep clear of the open branch list (right) and of the masthead / caption
-        const panel = store.get().indexOpen && size.width > 900 ? 400 : 0
+        const panel = store.get().indexOpen && size.width > 900 ? 400 * uiScale() : 0
         const usableW = Math.max(240, size.width - panel - 120)
         const usableH = Math.max(240, size.height - 230)
         const hfU = 2 * Math.atan(Math.tan(hf / 2) * (usableW / size.width))

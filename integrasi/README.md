@@ -33,6 +33,16 @@ izinnya sendiri. Pilih salah satu:
 Cek: buka URL `/exec` di browser. Jika muncul `"Endpoint database Terbaix aktif"`, aplikasi web sudah berjalan.
 Setelah mengubah `Code.gs`, terapkan versi baru: **Terapkan > Kelola deployment > Edit > Versi baru**.
 
+### Jika data tidak masuk
+
+- Di Apps Script, jalankan fungsi `cekSpreadsheet` lalu lihat **Execution log**. Hasilnya menunjukkan nama
+  spreadsheet yang dipakai, daftar tab, jumlah sel, dan apakah skrip bisa menulis.
+- Lihat **Executions** (ikon daftar dengan ▶ di sidebar kiri). Setiap klik Hitung kebutuhan muncul sebagai `doPost`;
+  klik barisnya untuk melihat pesan error. Pesan error menyebut langkah yang gagal.
+- Jika skrip dibuat langsung di script.google.com (tidak dari spreadsheet), isi `ID_SPREADSHEET` di `Code.gs`.
+- Setelah mengubah `Code.gs`: **Deploy > Manage deployments > Edit > Version: New version > Deploy**.
+- Kiriman yang gagal disimpan di perangkat pengunjung dan dikirim ulang saat halaman dibuka lagi.
+
 ## Opsi B: Vercel + service account
 
 1. Salin folder `serverless/api/` ke akar proyek (sejajar `package.json`).

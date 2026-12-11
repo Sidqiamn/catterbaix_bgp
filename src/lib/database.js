@@ -12,7 +12,8 @@
  * - Setiap kiriman punya `id`; perantara mengabaikan id yang sudah tersimpan, jadi tidak ada baris dobel.
  */
 import { CONFIG } from '../config.js';
-import { hasCut } from './calc.js';
+import { bidangName, bidangShort, hasCut } from './calc.js';
+import { fs } from './format.js';
 import { store } from './storage.js';
 
 const QUEUE_KEY = 'tbx-db-antrian';
@@ -25,27 +26,46 @@ export const databaseOn = () => Boolean(String(CONFIG.database?.url || '').trim(
 const newId = () =>
   (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
 
-/** satu baris spreadsheet; urutan & nama kolom sama dengan KOLOM di integrasi/ */
-export function buildRecord(st, r) {
+/** "Dinding (vertikal) ×2, Plafon" (nilai sama dijumlahkan, urutan pertama muncul) */
+const countWords = (vals) => {
+  const m = new Map();
+  vals.forEach((v) => m.set(v, (m.get(v) || 0) + 1));
+  return [...m].map(([v, n]) => (n > 1 ? `${v} ×${n}` : v)).join(', ');
+};
+
+/**
+ * Satu baris spreadsheet; urutan & nama kolom sama dengan KOLOM di integrasi/ (tidak berubah, jadi
+ * Apps Script yang sudah terpasang tidak perlu diterapkan ulang).
+ * Beberapa bidang tetap satu baris: luas & kebutuhan = total, "Asal luas" = rincian per bidang,
+ * jenis/metode = daftar, lapis & pengenceran = nilai tertinggi.
+ */
+export function buildRecord(S, R) {
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  const L = S.list;
+  const multi = L.length > 1;
+  const one = L[0];
+  const gross = L.reduce((a, b, i) => a + (hasCut(b) ? b.kotor : R.items[i].area), 0);
+  const cut = L.reduce((a, b) => a + (hasCut(b) ? b.potong : 0), 0);
   return {
     id: newId(),
     waktu_klien: new Date().toISOString(),
-    nama_proyek: st.nama.trim(),
-    nomor_hp: st.hp.trim(),
-    luas_dicat_m2: r2(r.area),
-    asal_luas: st.src || 'Diisi langsung',
-    luas_bidang_m2: r2(hasCut(st) ? st.kotor : r.area),
-    pengurangan_m2: r2(hasCut(st) ? st.potong : 0),
-    jenis_bidang: CONFIG.loss.bidang[st.bidang][0],
-    metode_aplikasi: CONFIG.loss.metode[st.metode][0],
-    jumlah_lapis: st.lapis,
-    pengenceran_persen: st.encer,
-    kebutuhan_min_kg: r1(r.totLo),
-    kebutuhan_maks_kg: r1(r.totHi),
-    jumlah_pail: r.n25,
-    total_kemasan_kg: r.kg,
-    sisa_kg: r1(Math.max(0, r.sisa)),
+    nama_proyek: S.nama.trim(),
+    nomor_hp: S.hp.trim(),
+    luas_dicat_m2: r2(R.area),
+    asal_luas: multi
+      ? `${L.length} bidang: ${L.map((b, i) => `${i + 1}) ${bidangShort(b)} ${fs(R.items[i].area)} m², ${CONFIG.loss.metode[b.metode][0]}, ${b.lapis} lapis`).join('; ')}`
+      : one.src || 'Diisi langsung',
+    luas_bidang_m2: r2(gross),
+    pengurangan_m2: r2(cut),
+    jenis_bidang: multi ? countWords(L.map(bidangName)) : bidangName(one),
+    metode_aplikasi: multi ? countWords(L.map((b) => CONFIG.loss.metode[b.metode][0])) : CONFIG.loss.metode[one.metode][0],
+    jumlah_lapis: Math.max(...L.map((b) => b.lapis)),
+    pengenceran_persen: Math.max(...L.map((b) => b.encer)),
+    kebutuhan_min_kg: r1(R.totLo),
+    kebutuhan_maks_kg: r1(R.totHi),
+    jumlah_pail: R.n25,
+    total_kemasan_kg: R.kg,
+    sisa_kg: r1(Math.max(0, R.sisa)),
     halaman: typeof location !== 'undefined' ? location.origin + location.pathname : '',
     perangkat: /Mobi|Android|iPhone|iPad/i.test(ua) ? 'Ponsel/tablet' : 'Komputer',
     sumber: CONFIG.database.sumber || 'Website Terbaix'
@@ -116,9 +136,9 @@ export async function flushQueue() {
 }
 
 /** dipanggil setiap "Hitung kebutuhan" berhasil */
-export function submitCalc(st, r) {
-  if (!databaseOn() || !r || !(r.area > 0)) return;
-  const rec = buildRecord(st, r);
+export function submitCalc(S, R) {
+  if (!databaseOn() || !R || !(R.area > 0)) return;
+  const rec = buildRecord(S, R);
   const sig = sigOf(rec);
   if (sig === lastSig) return;
   lastSig = sig;

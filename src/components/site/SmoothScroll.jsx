@@ -35,7 +35,9 @@ export default function SmoothScrollProvider({ children }) {
         if (!target) return;
         // data-scroll-offset pada elemen tujuan menimpa jarak bawaan (kartu peta: tepat di bawah header)
         const own = target.dataset && target.dataset.scrollOffset;
-        const offset = own !== undefined ? Number(own) : target.id === 'kalkulator' ? -40 : -84;
+        // jarak dalam px desain; ikut skala tampilan (font dasar <html>, 80% di desktop)
+        const k = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
+        const offset = (own !== undefined ? Number(own) : target.id === 'kalkulator' ? -40 : -84) * k;
         if (lenis) lenis.scrollTo(target, { offset, duration: 1.4 });
         else target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
       },

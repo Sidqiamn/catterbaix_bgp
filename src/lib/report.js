@@ -2,7 +2,7 @@
 import emberUrl from '../assets/img/ember.webp';
 import { CONFIG } from '../config.js';
 import { LOGO_BASELINE, LOGO_RED, LOGO_RED_GRAD, LOGO_W, LOGO_WHITE, RED_STOPS } from '../components/ui/logoPaths.js';
-import { hasCut, packWords } from './calc.js';
+import { BIDANG_COLORS, bidangName, hasCut, packWords } from './calc.js';
 import { dateStr, f0, f1, fs } from './format.js';
 
 const loadImg = (src) =>
@@ -56,7 +56,9 @@ function fitText(g, text, x, y, maxW, weight, size, family, minSize = 18) {
 
 const SANS = '"Plus Jakarta Sans", sans-serif';
 
-export async function drawReport(r, st) {
+/** R = computeAll(S), S = isian lengkap (bisa beberapa bidang) */
+export async function drawReport(R, S) {
+  const st = S, r = R;
   try {
     await Promise.all(['800 56px Poppins', '700 40px Poppins', '600 26px "Plus Jakarta Sans"'].map((f) => document.fonts.load(f)));
   } catch { /* font opsional */ }
@@ -81,21 +83,22 @@ export async function drawReport(r, st) {
 
   drawLogo(g, 80, 150, 272);
   g.fillStyle = '#fff';
-  g.font = '800 56px Poppins, sans-serif';
-  g.fillText('Ringkasan kebutuhan cat', 80, 270);
+  // judul dua baris agar tidak menabrak gambar ember di kanan
+  fitText(g, 'Ringkasan Kebutuhan', 80, 258, 740, 800, 56, 'Poppins, sans-serif');
+  fitText(g, 'Cat Interior', 80, 324, 740, 800, 56, 'Poppins, sans-serif');
   g.fillStyle = 'rgba(232,238,255,.8)';
   const name = st.nama.trim(), hp = st.hp.trim();
   const who = [name || 'Proyek cat', hp && `HP ${hp}`, dateStr(Date.now())].filter(Boolean).join(' · ');
-  fitText(g, who, 80, 322, 740, 500, 27, SANS);
+  fitText(g, who, 80, 382, 740, 500, 27, SANS);
   g.font = `500 27px ${SANS}`;
-  g.fillText('Terbaix Hyper White · Specialist Cat Putih', 80, 364);
+  g.fillText('Terbaix Hyper White · Specialist Cat Putih', 80, 424);
   if (img) g.drawImage(img, W - 400, 36, 360, 440);
 
   const kpi = (x, label, val) => {
     g.fillStyle = '#5a628a'; g.font = `600 24px ${SANS}`; g.fillText(label, x, 650);
     g.fillStyle = '#0f1442'; g.font = '700 46px Poppins, sans-serif'; g.fillText(val, x, 712);
   };
-  kpi(80, 'Luas dicat', `${fs(r.area)} m²`);
+  kpi(80, S.list.length > 1 ? `Luas dicat (${S.list.length} bidang)` : 'Luas dicat', `${fs(r.area)} m²`);
   kpi(470, 'Kebutuhan cat', `${f1(r.totLo)}–${f1(r.totHi)} kg`);
   kpi(860, 'Total kemasan', `${f0(r.kg)} kg`);
 
@@ -106,31 +109,35 @@ export async function drawReport(r, st) {
   g.fillStyle = '#5a628a'; g.font = `500 23px ${SANS}`;
   g.fillText(`Dibulatkan ke atas dari kebutuhan tertinggi ${f1(r.totHi)} kg, sisa ± ${f1(Math.max(0, r.sisa))} kg.`, 120, 916);
 
-  const rows = [
-    ...(hasCut(st)
-      ? [['Luas bidang', `${fs(st.kotor)} m²`], ['Bagian tidak dicat', `− ${fs(st.potong)} m²`], ['Luas dicat', `${fs(r.area)} m²`]]
-      : [['Luas permukaan', `${fs(r.area)} m²`]]),
-    ['Dihitung dari', st.src || 'diisi langsung'],
-    ['Jenis bidang', `${CONFIG.loss.bidang[st.bidang][0]} (${r.lfB}%)`],
-    ['Metode aplikasi', `${CONFIG.loss.metode[st.metode][0]} (${r.lfM}%)`],
-    ['Jumlah lapis', `${st.lapis} lapis`],
-    ['Pengenceran air', `${st.encer}%`],
-    ['Daya sebar', `${f1(r.dsLo)} – ${f1(r.dsHi)} m²/kg per lapis`],
-    ['Kebutuhan teoritis per lapis', `${f1(r.theoLo)} – ${f1(r.theoHi)} kg`],
-    ['Kebutuhan praktis per lapis', `${f1(r.pracLo)} – ${f1(r.pracHi)} kg`],
-    ['Perkiraan sisa cat', `± ${f1(Math.max(0, r.sisa))} kg`]
-  ];
-  const top = 1004, bottom = H - 160;
-  const step = Math.min(62, Math.floor((bottom - top) / (rows.length - 1)));
-  let y = top;
-  rows.forEach(([k, v]) => {
-    g.fillStyle = '#5a628a'; g.font = `500 26px ${SANS}`; g.textAlign = 'left'; g.fillText(k, 80, y);
-    const kw = g.measureText(k).width;
-    g.fillStyle = '#0f1442'; g.textAlign = 'right';
-    fitText(g, v, W - 80, y, W - 160 - kw - 48, 700, 26, SANS);
-    g.fillStyle = '#e3e8f5'; g.fillRect(80, y + 22, W - 160, 2);
-    y += step;
-  });
+  if (S.list.length > 1) drawBidangTable(g, R, S, W, H);
+  else {
+    const b = S.list[0], ri = R.items[0];
+    const rows = [
+      ...(hasCut(b)
+        ? [['Luas bidang', `${fs(b.kotor)} m²`], ['Bagian tidak dicat', `− ${fs(b.potong)} m²`], ['Luas dicat', `${fs(ri.area)} m²`]]
+        : [['Luas permukaan', `${fs(ri.area)} m²`]]),
+      ['Dihitung dari', b.src || 'diisi langsung'],
+      ['Jenis bidang', `${bidangName(b)} (${ri.lfB}%)`],
+      ['Metode aplikasi', `${CONFIG.loss.metode[b.metode][0]} (${ri.lfM}%)`],
+      ['Jumlah lapis', `${b.lapis} lapis`],
+      ['Pengenceran air', `${b.encer}%`],
+      ['Daya sebar', `${f1(ri.dsLo)} – ${f1(ri.dsHi)} m²/kg per lapis`],
+      ['Kebutuhan teoritis per lapis', `${f1(ri.theoLo)} – ${f1(ri.theoHi)} kg`],
+      ['Kebutuhan praktis per lapis', `${f1(ri.pracLo)} – ${f1(ri.pracHi)} kg`],
+      ['Perkiraan sisa cat', `± ${f1(Math.max(0, R.sisa))} kg`]
+    ];
+    const top = 1004, bottom = H - 160;
+    const step = Math.min(62, Math.floor((bottom - top) / (rows.length - 1)));
+    let y = top;
+    rows.forEach(([k, v]) => {
+      g.fillStyle = '#5a628a'; g.font = `500 26px ${SANS}`; g.textAlign = 'left'; g.fillText(k, 80, y);
+      const kw = g.measureText(k).width;
+      g.fillStyle = '#0f1442'; g.textAlign = 'right';
+      fitText(g, v, W - 80, y, W - 160 - kw - 48, 700, 26, SANS);
+      g.fillStyle = '#e3e8f5'; g.fillRect(80, y + 22, W - 160, 2);
+      y += step;
+    });
+  }
   g.textAlign = 'left';
   g.fillStyle = '#5a628a';
   g.font = `500 22px ${SANS}`;
@@ -139,6 +146,47 @@ export async function drawReport(r, st) {
     'Hasil perhitungan bersifat estimasi dan dapat berbeda tergantung kondisi permukaan.'
   ].forEach((t, i) => g.fillText(t, 80, H - 96 + i * 36));
   return c;
+}
+
+/** Tabel "Rincian per bidang" (beberapa bidang): satu baris per bidang, dua baris teks bila muat */
+function drawBidangTable(g, R, S, W, H) {
+  const n = S.list.length;
+  g.textAlign = 'left';
+  g.fillStyle = '#0f1442'; g.font = '700 30px Poppins, sans-serif';
+  g.fillText(`Rincian per bidang (${n})`, 80, 1004);
+  const top = 1060, bottom = H - 176;
+  const two = n <= 6;
+  const step = Math.min(two ? 88 : 60, Math.floor((bottom - top) / n));
+  let y = top;
+  S.list.forEach((b, i) => {
+    const ri = R.items[i];
+    const right = `${fs(ri.area)} m²  ·  ${f1(ri.totLo)} – ${f1(ri.totHi)} kg`;
+    // penanda nomor bidang
+    g.fillStyle = BIDANG_COLORS[i % BIDANG_COLORS.length];
+    g.beginPath(); g.arc(98, y - 9, 18, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.font = '700 20px Poppins, sans-serif'; g.textAlign = 'center';
+    g.fillText(String(i + 1), 98, y - 2);
+    g.textAlign = 'right'; g.fillStyle = '#0f1442'; g.font = `700 26px ${SANS}`;
+    g.fillText(right, W - 80, y);
+    const rw = g.measureText(right).width;
+    g.textAlign = 'left';
+    fitText(g, bidangName(b), 132, y, W - 160 - 52 - rw - 40, 700, 26, SANS);
+    if (two) {
+      const meta = [
+        `${CONFIG.loss.metode[b.metode][0]}, ${b.lapis} lapis, pengenceran ${b.encer}%, loss ${Math.round(ri.lf * 100)}%`,
+        hasCut(b) ? `${fs(b.kotor)} m² − ${fs(b.potong)} m² tidak dicat` : b.src ? `dari ${b.src}` : ''
+      ].filter(Boolean).join(' · ');
+      g.fillStyle = '#5a628a';
+      fitText(g, meta, 132, y + 34, W - 212, 500, 21, SANS, 16);
+    }
+    g.fillStyle = '#e3e8f5'; g.fillRect(80, y + (two ? 54 : 22), W - 160, 2);
+    y += step;
+  });
+  g.fillStyle = '#0f1442'; g.font = `700 26px ${SANS}`;
+  g.fillText('Total semua bidang', 80, y + 6);
+  g.textAlign = 'right';
+  g.fillText(`${fs(R.area)} m²  ·  ${f1(R.totLo)} – ${f1(R.totHi)} kg`, W - 80, y + 6);
+  g.textAlign = 'left';
 }
 
 /** Canvas laporan -> Blob PNG atau PDF (jsPDF dimuat hanya saat dibutuhkan) */

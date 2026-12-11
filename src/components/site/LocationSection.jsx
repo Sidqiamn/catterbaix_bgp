@@ -36,8 +36,7 @@ class MapBoundary extends Component {
 
 const HINTS = [
   ['pin', 'Ketuk pin', 'Nama dan area setiap cabang.'],
-  ['near', 'Cabang terdekat', 'Dicari dari lokasi perangkat Anda.'],
-  ['chat', 'Tanya stok', 'Hubungi toko lewat WhatsApp.']
+  ['near', 'Cabang terdekat', 'Dicari dari lokasi perangkat Anda.']
 ];
 
 const HintIcon = ({ name }) => (
@@ -55,7 +54,6 @@ const HintIcon = ({ name }) => (
         <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
       </>
     )}
-    {name === 'chat' && <path d="M20.5 11.6a8.4 8.4 0 0 1-12.3 7.4L3.5 20.5l1.6-4.5a8.4 8.4 0 1 1 15.4-4.4z" />}
   </svg>
 );
 
@@ -211,7 +209,7 @@ export default function LocationSection() {
           </div>
         </div>
 
-        <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {HINTS.map(([icon, title, text]) => (
             <li key={icon} className="flex items-center gap-3.5 rounded-2xl border border-line-soft bg-mist/70 px-4 py-3.5">
               <span className="grid size-11 flex-none place-items-center rounded-xl bg-navy text-gold-2">

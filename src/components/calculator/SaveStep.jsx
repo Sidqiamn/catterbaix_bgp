@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useCalc } from '../../context/CalculatorContext.jsx';
-import { DEF, compute, merge, packWords, waLink } from '../../lib/calc.js';
+import { computeAll, loadState, packWords, waLink } from '../../lib/calc.js';
 import { cx, dateStr, fs } from '../../lib/format.js';
 import Button from '../ui/Button.jsx';
 import Icon from '../ui/Icon.jsx';
@@ -24,8 +24,9 @@ export default function SaveStep() {
   const rows = useMemo(
     () =>
       history.map((h) => {
-        const s = merge(DEF, h.st || {});
-        return { ...h, area: Number(h.sum.area) || s.luas || 0, packs: packWords(compute(s)) };
+        const s = loadState(h.st || {});
+        const R = computeAll(s);
+        return { ...h, area: Number(h.sum.area) || R.area || 0, packs: packWords(R), nb: s.list.length };
       }),
     [history]
   );
@@ -101,7 +102,7 @@ export default function SaveStep() {
                 <div>
                   <b className="block truncate text-[15px]">{h.name}</b>
                   <span className="text-[13px] text-muted">
-                    {dateStr(h.at)} · {fs(h.area)} m² · {h.packs}
+                    {dateStr(h.at)} · {fs(h.area)} m²{h.nb > 1 ? ` (${h.nb} bidang)` : ''} · {h.packs}
                   </span>
                 </div>
                 <Button variant="line" size="sm" onClick={() => loadHistory(h.id)}>

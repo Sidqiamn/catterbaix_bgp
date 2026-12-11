@@ -65,7 +65,8 @@ export default function Header() {
       )}
     >
       <div className="mx-auto flex h-[72px] max-w-[calc(1240px_+_2*max(5vw,16px))] items-center gap-[18px] px-page">
-        <Logo href="#beranda" size="text-[30px] max-xs:text-[27px]" />
+        {/* data-intro-logo: tempat logo intro mendarat (src/preloader) */}
+        <Logo href="#beranda" size="text-[30px] max-xs:text-[27px]" data-intro-logo="" />
         <nav aria-label="Navigasi utama" className="ml-auto hidden gap-0.5 xl:flex">
           {NAV_LINKS.map(([id, t]) => (
             <a

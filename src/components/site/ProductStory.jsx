@@ -11,6 +11,48 @@ import { clamp, cx, f1, prefersReducedMotion } from '../../lib/format.js';
 import { createStageController } from '../../three/stageController.js';
 import Button from '../ui/Button.jsx';
 import Icon from '../ui/Icon.jsx';
+import { afterIntro, holdIntro, introCovering, introProgress, introRunning } from '../../lib/intro.js';
+
+/*
+ * Model 3D & intro (preloader):
+ * - Selama intro, file model hanya DIUNDUH (jaringan saja) dan progresnya tampil di garis intro.
+ *   Intro menunggu unduhan ini, paling lama 9 detik.
+ * - Penyiapan 3D di GPU (shader, peta lingkungan, tekstur) berat dan bisa membekukan semua animasi
+ *   di halaman sesaat, termasuk intro. Karena itu baru dikerjakan setelah intro selesai; sementara itu
+ *   poster ember tampil, lalu berganti halus ke model 3D.
+ */
+let modelFile = null;
+let modelProgress = () => {};
+function loadModelFile(onProgress) {
+  if (onProgress) modelProgress = onProgress;
+  if (!modelFile) modelFile = prefetch(modelWeb, (p) => modelProgress(p)).catch(() => modelWeb);
+  return modelFile;
+}
+async function prefetch(url, onProgress) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const total = Number(res.headers.get('content-length')) || 0;
+  if (!res.body || !total) {
+    const blob = await res.blob();
+    onProgress(1);
+    return URL.createObjectURL(blob);
+  }
+  const reader = res.body.getReader();
+  const chunks = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    got += value.length;
+    onProgress(Math.min(1, got / total));
+  }
+  onProgress(1);
+  return URL.createObjectURL(new Blob(chunks, { type: 'model/gltf-binary' }));
+}
+const releaseIntro = holdIntro(9000);
+if (introRunning()) loadModelFile((p) => introProgress('model', p, 3)).then(releaseIntro);
+else releaseIntro();
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -155,34 +197,57 @@ export default function ProductStory() {
         .fromTo('[data-bigword]', { xPercent: 4 }, { xPercent: -24, duration: 3.6 }, 0)
         .set({}, {}, 3.6);
       tlRef.current = tl;
-      gsap.ticker.add(ctl.tick);
+      // selama intro menutupi layar, model 3D tidak perlu digambar ulang (GPU untuk animasi intro)
+      const tick = (...a) => { if (!introCovering()) ctl.tick(...a); };
+      gsap.ticker.add(tick);
 
       const refresh = () => ScrollTrigger.refresh();
       if (document.readyState !== 'complete') window.addEventListener('load', refresh, { once: true });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(refresh);
 
       /* ---------- model 3D (dimuat terpisah agar halaman tampil lebih dulu) ---------- */
-      let scene = null, dead = false, posterTimer = 0;
-      const failTimer = setTimeout(() => { if (glRef.current !== 'ready') setGlState('fail'); }, 25000);
-      import('../../three/bucketScene.js')
-        .then(({ createBucketScene }) => {
-          if (dead) return;
+      let scene = null, dead = false, posterTimer = 0, failTimer = 0;
+      // dengan intro: unduh selama intro, siapkan di GPU setelah intro (lihat catatan di atas)
+      const withIntro = introRunning();
+      const modelUrl = withIntro
+        ? loadModelFile((p) => {
+            setPct(Math.round(clamp(p, 0, 1) * 100));
+            introProgress('model', p, 3);
+          }).then((url) => afterIntro(450).then(() => url))
+        : Promise.resolve(modelWeb);
+      modelUrl
+        .then((web) => {
+          if (dead) return null;
+          failTimer = setTimeout(() => { if (glRef.current !== 'ready') setGlState('fail'); }, 25000);
+          return import('../../three/bucketScene.js').then((mod) => ({ mod, web }));
+        })
+        .then((got) => {
+          if (dead || !got) return;
+          const { createBucketScene } = got.mod;
           scene = createBucketScene({
             container: canvasHostRef.current,
-            models: { web: modelWeb, std: modelStd },
+            models: { web: got.web, std: modelStd },
             getView: () => ctl.V,
-            onProgress: (p) => setPct(Math.round(clamp(p, 0, 1) * 100)),
+            onProgress: (p) => {
+              setPct(Math.round(clamp(p, 0, 1) * 100));
+              introProgress('model', p, 3);
+            },
             onReady: () => {
               setGlState('ready');
+              releaseIntro();
               posterTimer = setTimeout(() => { ctl.markGlShown(); setPosterGone(true); }, 900);
             },
-            onFail: () => setGlState('fail')
+            onFail: () => {
+              setGlState('fail');
+              releaseIntro();
+            }
           });
           ctl.setGl(scene);
         })
         .catch((err) => {
           console.error(err);
           setGlState('fail');
+          releaseIntro();
         });
 
       return () => {
@@ -191,7 +256,7 @@ export default function ProductStory() {
         clearTimeout(posterTimer);
         window.removeEventListener('load', refresh);
         ScrollTrigger.removeEventListener('refreshInit', ctl.measure);
-        gsap.ticker.remove(ctl.tick);
+        gsap.ticker.remove(tick);
         ctl.destroy();
         if (scene) scene.dispose();
         ctlRef.current = null;
@@ -217,7 +282,7 @@ export default function ProductStory() {
   return (
     <div ref={wrapRef} data-gl={gl} className="relative bg-white">
       {/* lapisan 3D: cahaya, poster sementara, canvas */}
-      <div ref={stageRef} aria-hidden="true" className="pointer-events-none sticky top-0 z-1 -mb-[100lvh] h-lvh overflow-hidden">
+      <div ref={stageRef} data-intro-stage="" aria-hidden="true" className="pointer-events-none sticky top-0 z-1 -mb-[100lvh] h-lvh overflow-hidden">
         <div ref={glowRef} className="bg-glow absolute top-0 left-0 size-[100px] origin-top-left rounded-full will-change-transform" />
         <div ref={glowWRef} className="bg-glow-warm absolute top-0 left-0 size-[100px] origin-top-left rounded-full opacity-0 will-change-transform" />
         {!posterGone && (
@@ -277,7 +342,7 @@ export default function ProductStory() {
           role="status"
           className={cx(
             'absolute bottom-7 left-1/2 -translate-x-1/2 rounded-full border border-ctl-line bg-white/94 px-4 py-2.5 text-[13.5px] text-navy transition-opacity duration-400',
-            gl !== 'loading' && 'opacity-0'
+            (gl !== 'loading' || pct >= 100) && 'opacity-0'
           )}
         >
           Memuat model 3D <b>{pct}%</b>

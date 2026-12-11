@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CONFIG } from '../config.js';
-import { AREA, CUT_MAX, DEF, areaInfo, calcKey, compute, cutWords, defaultCuts, merge, newCut, phoneError, textSummary } from '../lib/calc.js';
+import {
+  AREA, BIDANG_MAX, CUT_MAX, applyPatch, areaInfo, calcKey, computeAll, cutWords, defaultCuts, freshState, loadState, newBidang, newCut,
+  phoneError, textSummary, viewOf
+} from '../lib/calc.js';
 import { flushQueue, submitCalc } from '../lib/database.js';
 import { canDownloadFiles, copyText, saveFile } from '../lib/files.js';
 import { clone, fs, prefersReducedMotion, slug } from '../lib/format.js';
@@ -11,13 +14,18 @@ const CalcCtx = createContext(null);
 export const useCalc = () => useContext(CalcCtx);
 
 /**
- * Semua isian kalkulator, hasil hitung, riwayat dan aksi (simpan, reset, popup luas).
+ * Semua isian kalkulator, hasil hitung, riwayat dan aksi (simpan, reset, popup luas, bidang).
  * Dipakai bersama oleh formulir, kartu ringkasan, popup dan bar ponsel.
+ *
+ * Isian lengkap (S) = { nama, hp, format, active, list: [bidang...] }. Formulir dan popup membaca `st`,
+ * yaitu bidang aktif + isian bersama, dan mengubahnya lewat `patch` (isian bersama ke akar, sisanya ke
+ * bidang aktif). Jadi popup luas & pengurangan otomatis bekerja pada bidang yang sedang dibuka.
  */
 export function CalculatorProvider({ children }) {
   const toast = useToast();
 
-  const [st, setSt] = useState(() => merge(DEF, store.get(DRAFT_KEY) || {}));
+  const [S, setS] = useState(() => loadState(store.get(DRAFT_KEY)));
+  const st = useMemo(() => viewOf(S), [S]);
   const [history, setHistory] = useState(readHistory);
   const [canFiles, setCanFiles] = useState(true);
   const [areaOpen, setAreaOpen] = useState(false);
@@ -32,16 +40,20 @@ export function CalculatorProvider({ children }) {
   const [calc, setCalc] = useState(null);
   const [calcRev, setCalcRev] = useState(0);
   const [computing, setComputing] = useState(false);
-  const [needLuas, setNeedLuas] = useState(false);
+  // id bidang yang luasnya belum diisi saat "Hitung kebutuhan" diklik
+  const [needLuasId, setNeedLuasId] = useState(null);
+  const needLuas = needLuasId === st.id;
   const r = calc ? calc.r : null;
-  const stale = useMemo(() => Boolean(calc) && calcKey(calc.st) !== calcKey(st), [calc, st]);
+  const stale = useMemo(() => Boolean(calc) && calcKey(calc.st) !== calcKey(S), [calc, S]);
 
+  const SRef = useRef(S);
   const stRef = useRef(st);
   const calcRef = useRef(calc);
   useLayoutEffect(() => {
+    SRef.current = S;
     stRef.current = st;
     calcRef.current = calc;
-  }, [st, calc]);
+  }, [S, st, calc]);
   const busy = useRef(false);
   const formRef = useRef(null);
   const sumRef = useRef(null);
@@ -52,9 +64,9 @@ export function CalculatorProvider({ children }) {
 
   /* draf tersimpan otomatis */
   useEffect(() => {
-    const t = setTimeout(() => store.set(DRAFT_KEY, st), 350);
+    const t = setTimeout(() => store.set(DRAFT_KEY, S), 350);
     return () => clearTimeout(t);
-  }, [st]);
+  }, [S]);
 
   /* kiriman ke spreadsheet yang tertunda (mis. sempat offline) dicoba lagi saat halaman dibuka */
   useEffect(() => {
@@ -68,19 +80,62 @@ export function CalculatorProvider({ children }) {
     canDownloadFiles().then((ok) => {
       if (live && !ok) {
         setCanFiles(false);
-        setSt((s) => ({ ...s, format: 'txt' }));
+        setS((s) => ({ ...s, format: 'txt' }));
       }
     });
     return () => { live = false; };
   }, []);
 
-  const patch = useCallback((p) => setSt((s) => ({ ...s, ...(typeof p === 'function' ? p(s) : p) })), []);
+  /** ubah isian: `p` berupa objek atau fungsi (bidang aktif + isian bersama) -> objek */
+  const patch = useCallback((p) => setS((s) => applyPatch(s, typeof p === 'function' ? p(viewOf(s)) : p)), []);
   const resync = useCallback(() => setSyncRev((n) => n + 1), []);
 
   const setLuas = useCallback((v) => {
-    if (v > 0) setNeedLuas(false);
+    if (v > 0) setNeedLuasId(null);
     patch({ luas: v, src: '', kotor: 0, potong: 0 });
   }, [patch]);
+
+  /* ---------- bidang ---------- */
+  const goBidang = useCallback((i) => {
+    setS((s) => {
+      const a = Math.max(0, Math.min(s.list.length - 1, i));
+      return a === s.active ? s : { ...s, active: a };
+    });
+  }, []);
+
+  /** tambah bidang di akhir dan langsung buka bidang itu; kembalikan id-nya (null bila sudah maksimal) */
+  const addBidang = useCallback(() => {
+    const s = SRef.current;
+    if (s.list.length >= BIDANG_MAX) {
+      toast(`Maksimal ${BIDANG_MAX} bidang dalam satu proyek.`);
+      return null;
+    }
+    const b = newBidang(s.list[s.active], s.list);
+    setS((x) => ({ ...x, list: [...x.list, b], active: x.list.length }));
+    return b.id;
+  }, [toast]);
+
+  const removeBidang = useCallback((id) => {
+    const s = SRef.current;
+    const i = s.list.findIndex((b) => b.id === id);
+    if (i < 0 || s.list.length <= 1) return;
+    const gone = s.list[i];
+    const prevActive = s.active;
+    setS((x) => {
+      const list = x.list.filter((b) => b.id !== id);
+      const active = x.active > i || x.active >= list.length ? Math.max(0, x.active - 1) : x.active;
+      return { ...x, list, active };
+    });
+    setNeedLuasId((n) => (n === id ? null : n));
+    toast(`Bidang ${i + 1} dihapus.`, 'Urungkan', () => {
+      setS((x) => {
+        if (x.list.some((b) => b.id === gone.id) || x.list.length >= BIDANG_MAX) return x;
+        const list = [...x.list];
+        list.splice(Math.min(i, list.length), 0, gone);
+        return { ...x, list, active: Math.min(prevActive, list.length - 1) };
+      });
+    });
+  }, [toast]);
 
   const setShape = useCallback((k) => patch({ shape: k }), [patch]);
   const setShapeValue = useCallback(
@@ -108,7 +163,7 @@ export function CalculatorProvider({ children }) {
     const luas = round(info.net);
     const base = AREA[s.shape].d(s.shapes[s.shape]);
     const cut = info.cut > 0;
-    setNeedLuas(false);
+    setNeedLuasId(null);
     patch({
       luas,
       src: cut ? `${base}, dikurangi ${cutWords(s.cuts)}` : base,
@@ -123,14 +178,14 @@ export function CalculatorProvider({ children }) {
 
   /* reset: semua isian dikosongkan (termasuk nama, nomor HP, luas dan isian popup); hasil hitung dihapus */
   const reset = useCallback(() => {
-    const prev = clone(stRef.current);
+    const prev = clone(SRef.current);
     const prevCalc = calcRef.current;
-    setSt({ ...clone(DEF), format: canFiles ? DEF.format : 'txt' });
+    setS(freshState(canFiles ? undefined : 'txt'));
     setCalc(null);
-    setNeedLuas(false);
+    setNeedLuasId(null);
     resync();
-    toast('Semua isian dikosongkan.', 'Urungkan', () => {
-      setSt(prev);
+    toast(prev.list.length > 1 ? `Semua isian dan ${prev.list.length} bidang dikosongkan.` : 'Semua isian dikosongkan.', 'Urungkan', () => {
+      setS(prev);
       setCalc(prevCalc);
       resync();
     });
@@ -140,11 +195,19 @@ export function CalculatorProvider({ children }) {
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
   const hitung = useCallback(() => {
-    const s = stRef.current;
-    if (!(s.luas > 0)) {
-      setNeedLuas(true);
-      toast('Isi luas permukaan dulu, atau hitung lewat "Tidak tahu luasnya?".');
-      if (luasRef.current) luasRef.current.focus();
+    const s = SRef.current;
+    const empty = s.list.findIndex((b) => !(b.luas > 0));
+    if (empty >= 0) {
+      const multi = s.list.length > 1;
+      setNeedLuasId(s.list[empty].id);
+      if (empty !== s.active) setS((x) => ({ ...x, active: empty }));
+      toast(
+        multi
+          ? `Isi luas bidang ${empty + 1} dulu, atau hapus bidang itu bila tidak dipakai.`
+          : 'Isi luas permukaan dulu, atau hitung lewat "Tidak tahu luasnya?".'
+      );
+      // tunggu bidang tujuan tampil sebelum memindahkan fokus
+      setTimeout(() => { if (luasRef.current) luasRef.current.focus({ preventScroll: empty === s.active }); }, empty === s.active ? 0 : 120);
       return;
     }
     const hpErr = phoneError(s.hp);
@@ -154,15 +217,16 @@ export function CalculatorProvider({ children }) {
       return;
     }
     const commit = () => {
-      const snap = clone(stRef.current);
-      const res = compute(snap);
+      const snap = clone(SRef.current);
+      const res = computeAll(snap);
       setCalc({ st: snap, r: res, at: Date.now() });
       submitCalc(snap, res); // ke database spreadsheet (bila CONFIG.database.url diisi)
       setCalcRev((n) => n + 1);
       setComputing(false);
+      // kartu ringkasan berdenyut; memakai properti `scale` agar tidak bentrok dengan transform efek miring (tilt)
       const card = sumCardRef.current;
       if (card && card.animate && !prefersReducedMotion()) {
-        card.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.035)', offset: 0.3 }, { transform: 'scale(1)' }], {
+        card.animate([{ scale: '1' }, { scale: '1.035', offset: 0.3 }, { scale: '1' }], {
           duration: 520,
           easing: 'cubic-bezier(.2,.8,.2,1)'
         });
@@ -183,7 +247,7 @@ export function CalculatorProvider({ children }) {
       name: name || 'Proyek tanpa nama',
       at: Date.now(),
       st: clone(s),
-      sum: { area: res.area, n25: res.n25, kg: res.kg }
+      sum: { area: res.area, n25: res.n25, kg: res.kg, bidang: s.list.length }
     });
     store.set(HISTORY_KEY, list.slice(0, CONFIG.maksRiwayat));
     setHistory(readHistory());
@@ -193,11 +257,12 @@ export function CalculatorProvider({ children }) {
     (id) => {
       const h = (store.get(HISTORY_KEY) || []).find((x) => x && x.id === id);
       if (!h) return;
-      const loaded = merge(DEF, { ...h.st, format: canFiles ? h.st.format : 'txt' });
-      setSt(loaded);
+      const loaded = loadState({ ...h.st, format: canFiles ? h.st.format : 'txt', active: 0 });
+      setS(loaded);
+      setNeedLuasId(null);
       // riwayat adalah hasil yang pernah dihitung: langsung tampilkan hasilnya
-      if (loaded.luas > 0) {
-        setCalc({ st: clone(loaded), r: compute(loaded), at: h.at });
+      if (loaded.list.every((b) => b.luas > 0)) {
+        setCalc({ st: clone(loaded), r: computeAll(loaded), at: h.at });
         setCalcRev((n) => n + 1);
       } else setCalc(null);
       resync();
@@ -232,7 +297,7 @@ export function CalculatorProvider({ children }) {
       toast('Klik "Hitung kebutuhan" terlebih dulu.', 'Hitung sekarang', () => hitung());
       return false;
     }
-    if (calcKey(c.st) !== calcKey(stRef.current)) {
+    if (calcKey(c.st) !== calcKey(SRef.current)) {
       toast('Isian berubah. Hitung ulang agar hasilnya sesuai.', 'Hitung ulang', () => hitung());
       return false;
     }
@@ -240,7 +305,7 @@ export function CalculatorProvider({ children }) {
   }, [hitung, toast]);
 
   /** isian untuk disimpan: angka dari hasil terakhir, nama & nomor HP terbaru */
-  const resultState = () => ({ ...calcRef.current.st, nama: stRef.current.nama, hp: stRef.current.hp, format: stRef.current.format });
+  const resultState = () => ({ ...calcRef.current.st, nama: SRef.current.nama, hp: SRef.current.hp, format: SRef.current.format });
 
   const simpan = useCallback(async () => {
     if (!ensureResult()) return;
@@ -283,10 +348,13 @@ export function CalculatorProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [addHistory, ensureResult, patch, toast]);
 
+  const bidang = useMemo(() => ({ list: S.list, active: S.active, count: S.list.length, max: BIDANG_MAX }), [S.list, S.active]);
+
   const value = {
-    st, r, calc, stale, calcRev, computing, needLuas, history, canFiles, areaOpen, syncRev, flashRev,
+    st, S, bidang, r, calc, stale, calcRev, computing, needLuas, history, canFiles, areaOpen, syncRev, flashRev,
     refs: { form: formRef, sum: sumRef, sumCard: sumCardRef, luas: luasRef, hp: hpRef, hitung: hitungRef },
     patch, setLuas, setShape, setShapeValue, setCutOn, addCut, updateCut, removeCut,
+    goBidang, addBidang, removeBidang,
     openArea, closeArea, applyArea, reset, hitung, ensureResult, simpan, loadHistory, deleteHistory
   };
   return <CalcCtx.Provider value={value}>{children}</CalcCtx.Provider>;

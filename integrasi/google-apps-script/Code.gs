@@ -16,6 +16,9 @@
  */
 
 const NAMA_SHEET = 'Hitung Kebutuhan';
+// Kosong = spreadsheet tempat skrip ini dipasang (Ekstensi > Apps Script).
+// Isi ID spreadsheet (bagian di antara /d/ dan /edit pada alamatnya) bila skrip dibuat terpisah.
+const ID_SPREADSHEET = '';
 const ZONA_WAKTU = 'Asia/Jakarta';
 // Opsional: isi teks acak yang sama di sini dan di CONFIG.database.kunci (penyaring kiriman iseng sederhana)
 const KUNCI = '';
@@ -67,15 +70,15 @@ function doPost(e) {
 
     lock = LockService.getScriptLock();
     lock.waitLock(20000);
-    const sh = sheet_();
-    if (sudahAda_(sh, String(data.id))) {
+    const sh = langkah_('membuka tab "' + NAMA_SHEET + '"', sheet_);
+    const id = String(data.id);
+    if (langkah_('memeriksa ID ganda', function () { return sudahAda_(sh, id); })) {
       cache.put(idKey, '1', 21600);
       return balas_({ ok: true, dobel: true });
     }
-    const baris = sh.getLastRow() + 1;
-    if (baris > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 1000);
-    sh.getRange(baris, 1, 1, KOLOM.length).setValues([KOLOM.map(function (k) { return nilai_(k, data); })]);
-    sh.getRange(baris, 1).setNumberFormat('dd/mm/yyyy hh:mm:ss');
+    tulis_(sh, KOLOM.map(function (k) { return nilai_(k, data); }), id);
+    const baris = sh.getLastRow();
+    hias_(function () { sh.getRange(baris, 1).setNumberFormat('dd/mm/yyyy hh:mm:ss'); });
     cache.put(idKey, '1', 21600);
     return balas_({ ok: true, baris: baris });
   } catch (err) {
@@ -103,9 +106,36 @@ function cobaTambahBaris() {
     kebutuhan_min_kg: 23.2, kebutuhan_maks_kg: 27.3, jumlah_pail: 2, total_kemasan_kg: 50, sisa_kg: 22.7,
     perangkat: 'Komputer', halaman: 'editor Apps Script', sumber: 'Uji coba'
   };
+  Logger.log('Spreadsheet: ' + buka_().getName());
   const hasil = doPost({ postData: { contents: JSON.stringify(contoh) } }).getContent();
   Logger.log(hasil);
   return hasil;
+}
+
+/** pemeriksaan bila data tidak masuk: jalankan dari editor lalu lihat Execution log */
+function cekSpreadsheet() {
+  const catat = function (t) { Logger.log(t); };
+  try {
+    const ss = buka_();
+    catat('Spreadsheet  : ' + ss.getName());
+    catat('Alamat       : ' + ss.getUrl());
+    const tabs = ss.getSheets();
+    catat('Tab          : ' + tabs.map(function (t) { return t.getName(); }).join(', '));
+    const sel = tabs.reduce(function (n, t) { return n + t.getMaxRows() * t.getMaxColumns(); }, 0);
+    catat('Jumlah sel   : ' + sel + ' dari batas 10.000.000');
+    const sh = ss.getSheetByName(NAMA_SHEET);
+    catat('Tab tujuan   : ' + (sh ? 'ada, baris terakhir ' + sh.getLastRow() : 'belum ada (dibuat saat data pertama masuk)'));
+    const uji = langkah_('menulis sel uji', function () {
+      const t = ss.insertSheet('_uji_terbaix_' + new Date().getTime());
+      t.getRange(1, 1).setValue('uji');
+      const v = t.getRange(1, 1).getValue();
+      ss.deleteSheet(t);
+      return v;
+    });
+    catat('Tulis & hapus: ' + (uji === 'uji' ? 'berhasil' : 'hasil tidak sesuai'));
+  } catch (err) {
+    catat('GAGAL: ' + ((err && err.message) || err));
+  }
 }
 
 /* ---------- bantuan ---------- */
@@ -147,18 +177,72 @@ function nilai_(kolom, d) {
   return "'" + teks;
 }
 
+function buka_() {
+  const ss = ID_SPREADSHEET ? SpreadsheetApp.openById(ID_SPREADSHEET) : SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) {
+    throw new Error('Skrip tidak terhubung ke spreadsheet. Buka Apps Script dari spreadsheet (Ekstensi > Apps Script) atau isi ID_SPREADSHEET.');
+  }
+  return ss;
+}
+
 function sheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = buka_();
   let sh = ss.getSheetByName(NAMA_SHEET);
   if (!sh) sh = ss.insertSheet(NAMA_SHEET);
   if (sh.getLastRow() === 0) {
-    const judul = KOLOM.map(function (k) { return k[1]; });
-    sh.getRange(1, 1, 1, judul.length).setValues([judul])
-      .setFontWeight('bold').setBackground('#13185c').setFontColor('#ffffff');
-    sh.setFrozenRows(1);
-    sh.autoResizeColumns(1, judul.length);
+    sh.appendRow(KOLOM.map(function (k) { return k[1]; }));
+    // tampilan saja: bila gagal, data tetap tersimpan
+    hias_(function () {
+      sh.getRange(1, 1, 1, KOLOM.length).setFontWeight('bold').setBackground('#13185c').setFontColor('#ffffff');
+    });
+    hias_(function () { sh.setFrozenRows(1); });
+    hias_(function () { sh.setColumnWidths(1, KOLOM.length, 140); });
   }
   return sh;
+}
+
+/**
+ * Jalankan satu langkah; bila layanan Spreadsheet gagal sesaat, ulangi (maks. 3 kali).
+ * Pesan error menyebut langkah yang gagal.
+ */
+function langkah_(nama, fn) {
+  let terakhir = null;
+  for (let i = 0; i < 3; i++) {
+    try {
+      return fn();
+    } catch (err) {
+      terakhir = err;
+      Utilities.sleep(500 * (i + 1));
+    }
+  }
+  throw new Error('Gagal ' + nama + ': ' + ((terakhir && terakhir.message) || terakhir));
+}
+
+/** tulis satu baris; sebelum mengulang, pastikan baris belum sempat tertulis (tidak dobel) */
+function tulis_(sh, nilai, id) {
+  let terakhir = null;
+  for (let i = 0; i < 3; i++) {
+    try {
+      sh.appendRow(nilai);
+      return;
+    } catch (err) {
+      terakhir = err;
+      Utilities.sleep(500 * (i + 1));
+      try {
+        if (sudahAda_(sh, id)) return;
+      } catch (_) { /* coba tulis lagi */ }
+    }
+  }
+  throw new Error('Gagal menulis baris: ' + ((terakhir && terakhir.message) || terakhir));
+}
+
+/** langkah tampilan (warna, lebar kolom, format waktu): gagal tidak menghentikan penyimpanan */
+function hias_(fn) {
+  try {
+    fn();
+  } catch (err) {
+    console.warn('Format dilewati: ' + ((err && err.message) || err));
+  }
 }
 
 /** cek ID di 500 baris terakhir (kiriman ulang dari website setelah gangguan jaringan) */

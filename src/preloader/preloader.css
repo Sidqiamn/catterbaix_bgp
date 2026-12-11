@@ -1,0 +1,15 @@
+/* Intro / preloader: disisipkan ke <head> oleh plugin di vite.config.js (CSS penting, tampil seketika) */
+#tb-preloader {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  overflow: hidden;
+  background: #070c3c;
+  touch-action: none;
+}
+html.tb-loading #tb-preloader { display: block; }
+#tb-preloader.tb-hidden { display: none !important; }
+#tb-preloader canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* selama intro: scrollbar & latar ikut navy (tanpa menyembunyikan scrollbar -> tidak ada lompatan tata letak) */
+html.tb-loading:not(.tb-ready) { background: #070c3c; scrollbar-color: rgba(130, 150, 255, .28) #070c3c; }
