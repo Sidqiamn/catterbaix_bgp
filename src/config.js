@@ -4,7 +4,8 @@
    ringkasan, PDF/PNG dan pesan WhatsApp mengikuti nilai ini.
    ===================================================================== */
 export const CONFIG = {
-  dayaSebar: [11, 13],               // m²/kg per lapis (ketebalan kering 25 micron)
+  dayaSebar: [11, 13],               // m²/kg per lapis (ketebalan kering 25 micron) — hanya untuk teks keterangan
+  dayaSebarHitung: 12,               // m²/kg per lapis — angka yang dipakai kalkulator
   pengenceranMaks: 5,                // %
   kemasan: [25],                     // kg per kemasan (hanya pail 25 kg; kebutuhan selalu dibulatkan ke atas)
   namaKemasan: ['pail'],             // sebutan kemasan 25 kg

@@ -12,6 +12,9 @@ export const f2 = (v) => nf(2).format(v);
 /** angka bulat tanpa desimal, selain itu satu desimal */
 export const fs = (v) => (Math.abs(v - Math.round(v)) < 0.05 ? f0(v) : f1(v));
 
+/** rentang "a – b", atau satu angka saja bila keduanya sama */
+export const rg = (lo, hi, fmt = f1) => (fmt(lo) === fmt(hi) ? fmt(lo) : `${fmt(lo)} – ${fmt(hi)}`);
+
 /** Baca angka ketikan pengguna: "12,5", "1.250", "12.5" */
 export function num(s) {
   s = String(s == null ? '' : s).trim().replace(/\s/g, '');

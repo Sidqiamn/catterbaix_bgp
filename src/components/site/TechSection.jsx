@@ -13,7 +13,7 @@ const SPEC = [
   ['Berat jenis', '1,5 – 1,55 kg/liter (tergantung warna)'],
   ['Kepadatan isi', '60 – 65%'],
   ['Daya sebar teoritis', `${CONFIG.dayaSebar[0]} – ${CONFIG.dayaSebar[1]} m²/kg untuk ketebalan lapisan kering 25 micron`],
-  ['Kecepatan pengeringan', 'Kering sentuh permukaan ½ jam, selang waktu pengecatan minimal 2 jam, hasil terbaik 1 malam'],
+  ['Kecepatan pengeringan', 'Kering sentuh ± 30 menit, kering sempurna 2 – 4 jam, interval pengecatan 2 jam'],
   ['Pengenceran', `Maksimal ${CONFIG.pengenceranMaks}%`]
 ];
 

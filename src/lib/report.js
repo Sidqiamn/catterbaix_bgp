@@ -3,7 +3,7 @@ import emberUrl from '../assets/img/ember.webp';
 import { CONFIG } from '../config.js';
 import { LOGO_BASELINE, LOGO_RED, LOGO_RED_GRAD, LOGO_W, LOGO_WHITE, RED_STOPS } from '../components/ui/logoPaths.js';
 import { BIDANG_COLORS, bidangName, hasCut, packWords } from './calc.js';
-import { dateStr, f0, f1, fs } from './format.js';
+import { dateStr, f0, f1, fs, rg } from './format.js';
 
 const loadImg = (src) =>
   new Promise((res, rej) => {
@@ -99,7 +99,7 @@ export async function drawReport(R, S) {
     g.fillStyle = '#0f1442'; g.font = '700 46px Poppins, sans-serif'; g.fillText(val, x, 712);
   };
   kpi(80, S.list.length > 1 ? `Luas dicat (${S.list.length} bidang)` : 'Luas dicat', `${fs(r.area)} m²`);
-  kpi(470, 'Kebutuhan cat', `${f1(r.totLo)}–${f1(r.totHi)} kg`);
+  kpi(470, 'Kebutuhan cat', `${rg(r.totLo, r.totHi)} kg`);
   kpi(860, 'Total kemasan', `${f0(r.kg)} kg`);
 
   rrect(g, 80, 770, W - 160, 168, 26);
@@ -121,9 +121,9 @@ export async function drawReport(R, S) {
       ['Metode aplikasi', `${CONFIG.loss.metode[b.metode][0]} (${ri.lfM}%)`],
       ['Jumlah lapis', `${b.lapis} lapis`],
       ['Pengenceran air', `${b.encer}%`],
-      ['Daya sebar', `${f1(ri.dsLo)} – ${f1(ri.dsHi)} m²/kg per lapis`],
-      ['Kebutuhan teoritis per lapis', `${f1(ri.theoLo)} – ${f1(ri.theoHi)} kg`],
-      ['Kebutuhan praktis per lapis', `${f1(ri.pracLo)} – ${f1(ri.pracHi)} kg`],
+      ['Daya sebar', `${rg(ri.dsLo, ri.dsHi)} m²/kg per lapis`],
+      ['Kebutuhan teoritis per lapis', `${rg(ri.theoLo, ri.theoHi)} kg`],
+      ['Kebutuhan praktis per lapis', `${rg(ri.pracLo, ri.pracHi)} kg`],
       ['Perkiraan sisa cat', `± ${f1(Math.max(0, R.sisa))} kg`]
     ];
     const top = 1004, bottom = H - 160;
@@ -160,7 +160,7 @@ function drawBidangTable(g, R, S, W, H) {
   let y = top;
   S.list.forEach((b, i) => {
     const ri = R.items[i];
-    const right = `${fs(ri.area)} m²  ·  ${f1(ri.totLo)} – ${f1(ri.totHi)} kg`;
+    const right = `${fs(ri.area)} m²  ·  ${rg(ri.totLo, ri.totHi)} kg`;
     // penanda nomor bidang
     g.fillStyle = BIDANG_COLORS[i % BIDANG_COLORS.length];
     g.beginPath(); g.arc(98, y - 9, 18, 0, Math.PI * 2); g.fill();
@@ -185,7 +185,7 @@ function drawBidangTable(g, R, S, W, H) {
   g.fillStyle = '#0f1442'; g.font = `700 26px ${SANS}`;
   g.fillText('Total semua bidang', 80, y + 6);
   g.textAlign = 'right';
-  g.fillText(`${fs(R.area)} m²  ·  ${f1(R.totLo)} – ${f1(R.totHi)} kg`, W - 80, y + 6);
+  g.fillText(`${fs(R.area)} m²  ·  ${rg(R.totLo, R.totHi)} kg`, W - 80, y + 6);
   g.textAlign = 'left';
 }
 

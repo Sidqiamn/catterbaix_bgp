@@ -14,8 +14,8 @@ const GUIDE = [
     'Aplikasikan cat primer',
     'Aplikasikan cat primer secara merata menggunakan kuas, roll, atau spray. Biarkan hingga kering sebelum melanjutkan ke lapisan cat berikutnya.'
   ],
-  ['roller', 'Lapis pertama', 'Aplikasikan dengan kuas, roll atau spray. Kering sentuh permukaan dalam ½ jam.'],
-  ['clock', 'Lapis kedua', 'Lanjutkan minimal 2 jam kemudian. Hasil terbaik didapat setelah 1 malam.']
+  ['roller', 'Lapis pertama', 'Aplikasikan dengan kuas, roll atau spray. Kering sentuh dalam ± 30 menit, kering sempurna 2 – 4 jam.'],
+  ['clock', 'Lapis kedua', 'Lanjutkan setelah interval pengecatan 2 jam.']
 ];
 
 /* 5 kartu: satu baris di layar lebar, 3 + 2 di tablet, 2 + 2 + 1 di layar kecil, satu kolom di ponsel */

@@ -7,7 +7,7 @@
    selalu dibulatkan ke atas dalam pail 25 kg.
    ===================================================================== */
 import { CONFIG } from '../config.js';
-import { clamp, clone, dateStr, f0, f1, fs } from './format.js';
+import { clamp, clone, dateStr, f0, f1, fs, rg } from './format.js';
 
 /** Bentuk bidang pada popup "hitung luas" */
 export const AREA = {
@@ -232,8 +232,8 @@ export function compute(s) {
   const d = s.encer / 100;
   const lfM = CONFIG.loss.metode[s.metode][1], lfB = CONFIG.loss.bidang[s.bidang][1];
   const lf = (lfM + lfB) / 100;
-  const [dsMin, dsMax] = CONFIG.dayaSebar;
-  const dsLo = dsMin * (1 + d), dsHi = dsMax * (1 + d);
+  const ds = CONFIG.dayaSebarHitung * (1 + d);                    // kalkulator memakai satu angka (12 m²/kg)
+  const dsLo = ds, dsHi = ds;
   const theoLo = area / dsHi, theoHi = area / dsLo;               // kg per lapis
   const pracLo = theoLo * (1 + lf), pracHi = theoHi * (1 + lf);   // kg per lapis
   const totLo = pracLo * s.lapis, totHi = pracHi * s.lapis;
@@ -283,11 +283,11 @@ export function howSteps(R, S) {
     const L = S.list.map((b, i) => {
       const r = R.items[i];
       return [
-        `Bidang ${i + 1} · ${bidangName(b)}: ${fs(r.area)} m² ÷ ${fs(r.dsHi)}…${fs(r.dsLo)} m²/kg + ${Math.round(r.lf * 100)}% loss × ${b.lapis} lapis = `,
-        { b: `${f1(r.totLo)} – ${f1(r.totHi)} kg` }
+        `Bidang ${i + 1} · ${bidangName(b)}: ${fs(r.area)} m² ÷ ${rg(r.dsHi, r.dsLo, fs)} m²/kg + ${Math.round(r.lf * 100)}% loss × ${b.lapis} lapis = `,
+        { b: `${rg(r.totLo, r.totHi)} kg` }
       ];
     });
-    L.push([`Total ${S.list.length} bidang (${fs(R.area)} m²) = `, { b: `${f1(R.totLo)} – ${f1(R.totHi)} kg` }]);
+    L.push([`Total ${S.list.length} bidang (${fs(R.area)} m²) = `, { b: `${rg(R.totLo, R.totHi)} kg` }]);
     L.push([`Kemasan dihitung dari total tertinggi (${f1(R.totHi)} kg) dan dibulatkan ke atas: `, { b: `${packWords(R)} = ${f0(R.kg)} kg` }]);
     return L;
   }
@@ -297,10 +297,10 @@ export function howSteps(R, S) {
       ? [`Luas dicat = luas bidang ${fs(s.kotor)} m² − bagian tidak dicat ${fs(s.potong)} m² = `, { b: `${fs(r.area)} m²` }]
       : ['Luas dicat = ', { b: `${fs(r.area)} m²` }]
   ];
-  if (r.d > 0) L.push([`Daya sebar dengan pengenceran ${s.encer}% = ${f1(r.dsLo)} – ${f1(r.dsHi)} m²/kg per lapis`]);
-  L.push([`Teoritis per lapis = ${fs(r.area)} ÷ ${fs(r.dsHi)}…${fs(r.dsLo)} = `, { b: `${f1(r.theoLo)} – ${f1(r.theoHi)} kg` }]);
-  L.push([`Praktis per lapis = teoritis + ${Math.round(r.lf * 100)}% loss factor = `, { b: `${f1(r.pracLo)} – ${f1(r.pracHi)} kg` }]);
-  L.push([`${s.lapis} lapis = `, { b: `${f1(r.totLo)} – ${f1(r.totHi)} kg` }]);
+  if (r.d > 0) L.push([`Daya sebar dengan pengenceran ${s.encer}% = ${rg(r.dsLo, r.dsHi)} m²/kg per lapis`]);
+  L.push([`Teoritis per lapis = ${fs(r.area)} ÷ ${rg(r.dsHi, r.dsLo, fs)} = `, { b: `${rg(r.theoLo, r.theoHi)} kg` }]);
+  L.push([`Praktis per lapis = teoritis + ${Math.round(r.lf * 100)}% loss factor = `, { b: `${rg(r.pracLo, r.pracHi)} kg` }]);
+  L.push([`${s.lapis} lapis = `, { b: `${rg(r.totLo, r.totHi)} kg` }]);
   L.push([`Kemasan dihitung dari angka tertinggi (${f1(r.totHi)} kg) dan dibulatkan ke atas: `, { b: `${packWords(R)} = ${f0(R.kg)} kg` }]);
   return L;
 }
@@ -320,7 +320,7 @@ export function textSummary(R, S) {
       L.push(`Bidang ${i + 1} – ${bidangName(b)}: ${fs(r.area)} m²${b.src ? ` (${b.src})` : ''}`);
       if (hasCut(b)) L.push(`  Luas bidang ${fs(b.kotor)} m², dikurangi bagian tidak dicat ${fs(b.potong)} m²`);
       L.push(`  ${condText(b)}`);
-      L.push(`  Kebutuhan: ${f1(r.totLo)} – ${f1(r.totHi)} kg`);
+      L.push(`  Kebutuhan: ${rg(r.totLo, r.totHi)} kg`);
     });
     L.push('');
   } else {
@@ -329,7 +329,7 @@ export function textSummary(R, S) {
     if (hasCut(s)) L.push(`Luas bidang ${fs(s.kotor)} m², dikurangi bagian tidak dicat ${fs(s.potong)} m²`);
     L.push(`${bidangName(s)}, ${CONFIG.loss.metode[s.metode][0].toLowerCase()}, ${s.lapis} lapis, pengenceran ${s.encer}%`);
   }
-  L.push(`Kebutuhan cat${S.list.length > 1 ? ' (total)' : ''}: ${f1(R.totLo)} – ${f1(R.totHi)} kg`);
+  L.push(`Kebutuhan cat${S.list.length > 1 ? ' (total)' : ''}: ${rg(R.totLo, R.totHi)} kg`);
   L.push(`Kemasan: ${packWords(R)} (${f0(R.kg)} kg, sisa ± ${f1(Math.max(0, R.sisa))} kg)`);
   L.push(`Daya sebar teoritis ${CONFIG.dayaSebar[0]}–${CONFIG.dayaSebar[1]} m²/kg per lapis. Hasil bersifat estimasi.`);
   return L.join('\n');

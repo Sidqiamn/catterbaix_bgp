@@ -4,7 +4,7 @@ import { CONFIG, MQ_MOBILE } from '../../config.js';
 import { useCalc } from '../../context/CalculatorContext.jsx';
 import { useScroll } from '../../context/ScrollContext.jsx';
 import { BIDANG_COLORS, bidangName, hasCut, howSteps, lossText, packWords } from '../../lib/calc.js';
-import { cx, f0, f1, fs, prefersReducedMotion } from '../../lib/format.js';
+import { cx, f0, f1, fs, prefersReducedMotion, rg } from '../../lib/format.js';
 import { useTilt } from '../../lib/useTilt.js';
 import Icon from '../ui/Icon.jsx';
 
@@ -148,7 +148,7 @@ function BidangBreakdown({ S, R, calcRev }) {
                   </small>
                 </span>
                 <span className="text-[13.5px] font-bold whitespace-nowrap tabular-nums">
-                  {f1(ri.totLo)}–{f1(ri.totHi)} kg
+                  {rg(ri.totLo, ri.totHi)} kg
                 </span>
               </button>
             </li>
@@ -284,7 +284,7 @@ export default function SummaryCard() {
 
         <h4 className="mt-5 font-sans text-[15px] leading-[1.2] font-semibold text-frost/85">Rincian perhitungan</h4>
         <dl className="mt-2">
-          <Row k={multi ? 'Kebutuhan cat (total)' : 'Kebutuhan cat'} v={has ? `${f1(r.totLo)} – ${f1(r.totHi)} kg` : '–'} />
+          <Row k={multi ? 'Kebutuhan cat (total)' : 'Kebutuhan cat'} v={has ? `${rg(r.totLo, r.totHi)} kg` : '–'} />
           <Row k="Total kemasan" v={has ? `${f0(r.kg)} kg` : '–'} />
           <Row k="Perkiraan sisa" v={has ? `± ${f1(Math.max(0, r.sisa))} kg` : '–'} />
           {multi ? <Row k="Jumlah bidang" v={`${n} bidang`} /> : <Row k="Loss factor" v={has ? lossText(one, r.items[0]) : '–'} />}
