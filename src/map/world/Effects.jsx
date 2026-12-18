@@ -1,26 +1,29 @@
-import { forwardRef } from 'react'
-import { Bloom, DepthOfField, EffectComposer, N8AO, SMAA, ToneMapping } from '@react-three/postprocessing'
+import { Bloom, EffectComposer, N8AO, SMAA, ToneMapping } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
 import { CONFIG } from '../config'
 
+// Pin dan tepi pantai memakai transparansi; tanpa ini N8AO menggambar adegan dua kali lagi untuk memisahkannya
+const singlePass = (pass) => {
+  if (pass?.configuration) pass.configuration.transparencyAware = false
+}
+
 /**
- * Post-processing: subtle SSAO (N8AO, half resolution), very thin bloom (only HDR light pillars and
- * sun glints exceed the threshold), depth of field driven by the camera director, ACES Filmic tone
- * mapping (renderer itself runs with tone mapping off -> <Canvas flat>), output sRGB.
+ * Post-processing: ambient occlusion layar (hanya mutu tinggi; radiusnya dalam piksel supaya cocok di semua zoom), bloom tipis untuk
+ * kilau matahari di air, lalu tone mapping "neutral" yang menjaga warna palet tetap sama dengan kode hex-nya (lib/tone.js).
+ * Keluaran sRGB; renderer sendiri berjalan tanpa tone mapping (<Canvas flat>).
  */
-export const Effects = forwardRef(function Effects({ quality }, dofRef) {
+export function Effects({ quality }) {
   const high = quality === 'high'
   return (
     <EffectComposer multisampling={0} enableNormalPass={false}>
       {high && CONFIG.effects.ssao ? (
-        <N8AO halfRes quality="performance" aoRadius={0.06} distanceFalloff={0.6} intensity={1.4} screenSpaceRadius={false} color="#1b1410" />
+        <N8AO ref={singlePass} halfRes quality="performance" screenSpaceRadius aoRadius={26} distanceFalloff={0.35} intensity={1.6} color="#0a1c14" />
       ) : (
         <></>
       )}
-      {CONFIG.effects.bloom ? <Bloom mipmapBlur luminanceThreshold={1.25} luminanceSmoothing={0.25} intensity={0.3} radius={0.62} /> : <></>}
-      {high && CONFIG.effects.dof ? <DepthOfField ref={dofRef} worldFocusDistance={10} worldFocusRange={6} bokehScale={0} resolutionScale={0.5} /> : <></>}
-      <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+      {high && CONFIG.effects.bloom ? <Bloom mipmapBlur luminanceThreshold={1.05} luminanceSmoothing={0.3} intensity={0.22} radius={0.6} /> : <></>}
+      <ToneMapping mode={ToneMappingMode.NEUTRAL} />
       <SMAA />
     </EffectComposer>
   )
-})
+}
